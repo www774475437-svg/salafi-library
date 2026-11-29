@@ -15,6 +15,8 @@ d['ITSAppUsesNonExemptEncryption'] = False
 # the file chooser (restoring a backup) carries these abilities even though only documents are picked
 d['NSPhotoLibraryUsageDescription'] = 'لاختيار ملف النسخة الاحتياطية عند استعادتها.'
 d['NSAppleMusicUsageDescription'] = 'لاختيار ملف النسخة الاحتياطية عند استعادتها.'
+d['NSCameraUsageDescription'] = 'لا يستعمل التطبيق الكاميرا؛ هذا البيان تطلبه مكتبة اختيار الملفات.'
+d['NSMicrophoneUsageDescription'] = 'لا يستعمل التطبيق الميكروفون؛ هذا البيان تطلبه مكتبة اختيار الملفات.'
 p.write_bytes(plistlib.dumps(d))
 
 pod = ios / 'Podfile'
