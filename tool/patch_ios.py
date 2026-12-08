@@ -16,6 +16,7 @@ d['ITSAppUsesNonExemptEncryption'] = False
 d['NSPhotoLibraryUsageDescription'] = 'لاختيار ملف النسخة الاحتياطية عند استعادتها.'
 d['NSAppleMusicUsageDescription'] = 'لاختيار ملف النسخة الاحتياطية عند استعادتها.'
 d['NSCameraUsageDescription'] = 'لا يستعمل التطبيق الكاميرا؛ هذا البيان تطلبه مكتبة اختيار الملفات.'
+d['NSLocationWhenInUseUsageDescription'] = 'لا يستعمل التطبيق موقعك؛ هذا البيان تطلبه إحدى المكتبات المضمّنة.'
 d['NSMicrophoneUsageDescription'] = 'لا يستعمل التطبيق الميكروفون؛ هذا البيان تطلبه مكتبة اختيار الملفات.'
 p.write_bytes(plistlib.dumps(d))
 
