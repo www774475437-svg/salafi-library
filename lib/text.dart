@@ -200,3 +200,37 @@ String snippet(String text, String q, {int around = 70}) {
   sb.write(_unescape(s.substring(last)));
   return (sb.toString().replaceAll('\n', ' '), marks);
 }
+
+/// The page with its empty lines taken out, for «كالكتاب», so the page holds its words and not gaps.
+/// The places of the titles are moved with the text.
+PageText tightPage(PageText p) {
+  final b = p.body;
+  final out = StringBuffer();
+  final map = List<int>.filled(b.length + 1, 0); // old place → new place
+  var i = 0;
+  while (i < b.length) {
+    map[i] = out.length;
+    if (b[i] == '\n') {
+      // a run of line breaks (with spaces between) becomes one
+      var j = i;
+      while (j < b.length && (b[j] == '\n' || b[j] == ' ' || b[j] == '\r' || b[j] == '\t')) {
+        j++;
+      }
+      if (out.isNotEmpty && j < b.length) out.write('\n');
+      for (var k = i; k < j; k++) {
+        map[k] = out.length;
+      }
+      i = j;
+      continue;
+    }
+    out.write(b[i]);
+    i++;
+  }
+  map[b.length] = out.length;
+  final text = out.toString();
+  final titles = [
+    for (final (a, e) in p.titles)
+      if (a >= 0 && e <= b.length && map[e] > map[a]) (map[a], map[e]),
+  ];
+  return PageText(text, titles, p.foot);
+}

@@ -844,7 +844,9 @@ class _Page extends StatelessWidget {
           return flow ? Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: err) : err;
         }
         final st = Store.i;
-        final pt = cleanPage(snap.data!.text, harakat: st.tashkeel);
+        final raw = cleanPage(snap.data!.text, harakat: st.tashkeel);
+        // «كالكتاب» keeps no empty lines, so a whole page fits on the screen
+        final pt = flow ? raw : tightPage(raw);
         TextStyle baseAt(double fs) => TextStyle(fontFamily: st.readFont, fontSize: fs, height: st.readFont == 'Amiri' ? 2.0 : 1.9, color: ink);
         final heading = state.index?.headingAt(pg);
         List<Widget> contentAt(double fs) {
