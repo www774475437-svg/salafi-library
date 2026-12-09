@@ -213,7 +213,7 @@ PageText tightPage(PageText p) {
     if (b[i] == '\n') {
       // a run of line breaks (with spaces between) becomes one
       var j = i;
-      while (j < b.length && (b[j] == '\n' || b[j] == ' ' || b[j] == '\r' || b[j] == '\t')) {
+      while (j < b.length && _blank(b[j])) {
         j++;
       }
       if (out.isNotEmpty && j < b.length) out.write('\n');
@@ -234,3 +234,6 @@ PageText tightPage(PageText p) {
   ];
   return PageText(text, titles, p.foot);
 }
+
+/// Spaces of every kind (also the no-break space and the hidden direction marks).
+bool _blank(String ch) => ch.trim().isEmpty || '\u200b\u200c\u200d\u200e\u200f\u2066\u2067\u2068\u2069\u061c\ufeff'.contains(ch);
