@@ -429,7 +429,8 @@ class _DoorState extends State<Door> with SingleTickerProviderStateMixin {
                 ),
               ),
             ),
-            Padding(
+            Positioned.fill(
+              child: Padding(
               padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
               child: Column(children: [
                 widget.art ?? ToneIcon(widget.icon, tone, size: 64),
@@ -449,6 +450,7 @@ class _DoorState extends State<Door> with SingleTickerProviderStateMixin {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11.5, height: 1.5, color: C.muted(context))),
               ]),
+            ),
             ),
           ]),
         ),
