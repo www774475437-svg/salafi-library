@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
@@ -120,15 +123,20 @@ class SoftCard extends StatelessWidget {
   const SoftCard({super.key, required this.child, this.onTap, this.onLongPress, this.padding = const EdgeInsets.all(16), this.margin = EdgeInsets.zero, this.color});
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: margin,
+    final dark = C.dark(context);
+    final card = DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: dark ? null : const [BoxShadow(color: Color(0x0F1B2A44), blurRadius: 16, offset: Offset(0, 5))],
+      ),
       child: Material(
         color: color ?? C.card(context),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: C.line(context))),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: C.line(context).withValues(alpha: dark ? 1 : 0.7))),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onTap, onLongPress: onLongPress, child: Padding(padding: padding, child: child)),
       ),
     );
+    return Padding(padding: margin, child: onTap == null ? card : Pulse(low: 0.97, child: card));
   }
 }
 
@@ -224,5 +232,227 @@ class Hijri {
     final hd = l - (709 * hm) ~/ 24;
     final hy = 30 * n + j - 30;
     return '${weekdays[d.weekday - 1]} · ${Ar.num(hd)} ${months[(hm - 1).clamp(0, 11)]} ${Ar.num(hy)} هـ';
+  }
+}
+
+
+/// The tones of the app's sections: each group of tools keeps its own colour.
+class Tone {
+  static const blue = Color(0xFF2F5F94);
+  static const gold = Color(0xFFB07A2A);
+  static const green = Color(0xFF2F6F5E);
+  static const plum = Color(0xFF7E3B6B);
+  static const teal = Color(0xFF2C7A86);
+  static const brick = Color(0xFFA4553A);
+}
+
+/// A touch presses the thing in a little, and it springs back when let go.
+class Pulse extends StatefulWidget {
+  final Widget child;
+  final double low;
+  const Pulse({super.key, required this.child, this.low = 0.95});
+  @override
+  State<Pulse> createState() => _PulseState();
+}
+
+class _PulseState extends State<Pulse> {
+  bool _down = false;
+  void _set(bool v) {
+    if (mounted && _down != v) setState(() => _down = v);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+        onPointerDown: (_) => _set(true),
+        onPointerUp: (_) => _set(false),
+        onPointerCancel: (_) => _set(false),
+        child: AnimatedScale(
+          scale: _down ? widget.low : 1,
+          duration: Duration(milliseconds: _down ? 90 : 460),
+          curve: _down ? Curves.easeOut : Curves.elasticOut,
+          child: widget.child,
+        ),
+      );
+}
+
+/// Crystal: what is behind shows through, blurred, under a bright edge. The bottom bar and the round buttons.
+class Glass extends StatelessWidget {
+  final Widget child;
+  final double radius;
+  const Glass({super.key, required this.child, this.radius = 28});
+  @override
+  Widget build(BuildContext context) {
+    final dark = C.dark(context);
+    final r = BorderRadius.circular(radius);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: r,
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.35 : 0.10), blurRadius: 22, offset: const Offset(0, 8))],
+      ),
+      child: ClipRRect(
+        borderRadius: r,
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: dark
+                    ? [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.06)]
+                    : [Colors.white.withValues(alpha: 0.84), Colors.white.withValues(alpha: 0.64)],
+              ),
+              border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.16 : 0.9), width: 1.2),
+            ),
+            child: Material(type: MaterialType.transparency, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A round glass button, one size everywhere.
+class GlassCircle extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String tip;
+  const GlassCircle(this.icon, {super.key, required this.onTap, this.tip = ''});
+  @override
+  Widget build(BuildContext context) {
+    return Pulse(
+      low: 0.9,
+      child: Tooltip(
+        message: tip,
+        child: Glass(
+          radius: 23,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(width: 46, height: 46, child: Icon(icon, size: 22, color: C.ink(context))),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A coloured round mark with a white icon and a soft light on it.
+class ToneIcon extends StatelessWidget {
+  final IconData icon;
+  final Color tone;
+  final double size;
+  const ToneIcon(this.icon, this.tone, {super.key, this.size = 46});
+  @override
+  Widget build(BuildContext context) {
+    final hsl = HSLColor.fromColor(tone);
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [hsl.withLightness((hsl.lightness + 0.10).clamp(0.0, 1.0)).toColor(), tone],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: size > 50 ? 2.5 : 1.5),
+        boxShadow: [BoxShadow(color: tone.withValues(alpha: 0.30), blurRadius: size * 0.3, offset: Offset(0, size * 0.08))],
+      ),
+      child: Icon(icon, color: Colors.white, size: size * 0.48),
+    );
+  }
+}
+
+/// A big living card: its colour drifts slowly from one corner to the other.
+class Door extends StatefulWidget {
+  final IconData icon;
+  final String title, line, note;
+  final Color tone;
+  final VoidCallback onTap;
+  final Widget? art;
+  const Door({super.key, required this.icon, required this.title, required this.line, this.note = '', required this.tone, required this.onTap, this.art});
+  @override
+  State<Door> createState() => _DoorState();
+}
+
+class _DoorState extends State<Door> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 14))..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = C.dark(context);
+    final face = C.card(context);
+    final tone = widget.tone;
+    final hsl = HSLColor.fromColor(tone);
+    return Pulse(
+      low: 0.97,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: SizedBox(
+          height: 196,
+          child: Stack(children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _c,
+                  builder: (context, _) {
+                    final a = _c.value * 2 * math.pi;
+                    final near = hsl.withHue((hsl.hue + 20 * math.sin(a)) % 360).toColor();
+                    final far = hsl.withHue((hsl.hue - 16 * math.sin(a + 1.3)) % 360).toColor();
+                    return DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(26),
+                        gradient: LinearGradient(
+                          begin: Alignment(0.95 * math.cos(a), -1),
+                          end: Alignment(-0.95 * math.cos(a), 1),
+                          stops: [0, 0.34 + 0.06 * math.sin(a), 0.72, 1],
+                          colors: [
+                            Color.alphaBlend(near.withValues(alpha: dark ? 0.30 : 0.16), face),
+                            face,
+                            face,
+                            Color.alphaBlend(far.withValues(alpha: dark ? 0.20 : 0.11), face),
+                          ],
+                        ),
+                        border: Border.all(color: dark ? Colors.white10 : tone.withValues(alpha: 0.16)),
+                        boxShadow: dark ? null : const [BoxShadow(color: Color(0x12000000), blurRadius: 18, offset: Offset(0, 6))],
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 18, 12, 12),
+              child: Column(children: [
+                widget.art ?? ToneIcon(widget.icon, tone, size: 64),
+                const SizedBox(height: 10),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(widget.title, maxLines: 1, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, height: 1.4, color: C.ink(context))),
+                ),
+                Text(widget.line,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.6, color: dark ? Color.lerp(tone, Colors.white, 0.5) : tone)),
+                const Spacer(),
+                Text(widget.note,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11.5, height: 1.5, color: C.muted(context))),
+              ]),
+            ),
+          ]),
+        ),
+      ),
+    );
   }
 }

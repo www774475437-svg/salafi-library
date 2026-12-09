@@ -51,22 +51,29 @@ class HomeScreen extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-              child: Material(
-                color: C.card(context),
-                shape: StadiumBorder(side: BorderSide(color: C.line(context))),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => shellTab.value = 1,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-                    child: Row(children: [
-                      Icon(Icons.search_rounded, color: C.accent(context)),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text('ابحث في كتب العلماء…', style: TextStyle(fontSize: 16, color: C.muted(context)))),
-                    ]),
+              child: Pulse(
+                low: 0.98,
+                child: Glass(
+                  radius: 30,
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => shellTab.value = 1,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                      child: Row(children: [
+                        Icon(Icons.search_rounded, color: C.accent(context)),
+                        const SizedBox(width: 10),
+                        Expanded(child: Text('ابحث في كتب العلماء…', style: TextStyle(fontSize: 16, color: C.muted(context)))),
+                      ]),
+                    ),
                   ),
                 ),
               ),
+            ),
+            // four living cards: where you were, what to review, your plan, the sayings
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: _Doors(recent: recent),
             ),
             if (Fawaid.today() != null) ...[
               SectionTitle('الفوائد المنتقاة', onMore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FawaidScreen()))),
@@ -110,7 +117,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
             // the tools, gathered by what they are for, in small tiles
-            _ToolGroup('القراءة', [
+            _ToolGroup('القراءة', Tone.blue, [
               _Tool(Icons.flag_outlined, 'خطة ختم كتاب', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlansScreen()))),
               _Tool(Icons.collections_bookmark_outlined, 'قوائمي للكتب', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShelvesScreen()))),
               _Tool(Icons.category_outlined, 'المكتبة حسب العلم', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SciencesScreen()))),
@@ -118,12 +125,12 @@ class HomeScreen extends StatelessWidget {
               _Tool(Icons.alarm_rounded, 'وقت القراءة', () => setDailyReminder(context), note: Store.i.dailyMinutes >= 0 ? dailyText() : ''),
               _Tool(Icons.shuffle_rounded, 'افتح لي صفحة', () => openRandomPage(context)),
             ]),
-            _ToolGroup('البحث والفهارس', [
+            _ToolGroup('البحث والفهارس', Tone.teal, [
               _Tool(Icons.account_tree_outlined, 'الفهرس الموضوعي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen()))),
               _Tool(Icons.quiz_outlined, 'الفتاوى بالأسئلة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen(fatawa: true)))),
               _Tool(Icons.edit_note_rounded, 'دفتر البحث', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotebooksScreen()))),
             ]),
-            _ToolGroup('الحفظ والمراجعة', [
+            _ToolGroup('الحفظ والمراجعة', Tone.gold, [
               _Tool(Icons.autorenew_rounded, 'احفظ وراجِع', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewScreen())),
                   note: Store.i.dueReviews().isEmpty ? '' : '${Ar.num(Store.i.dueReviews().length)} للمراجعة'),
               _Tool(Icons.record_voice_over_outlined, 'تسميع المتون', () async {
@@ -131,7 +138,7 @@ class HomeScreen extends StatelessWidget {
                 if (b != null && context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => MemorizeScreen(b)));
               }),
             ]),
-            _ToolGroup('متابعتي', [
+            _ToolGroup('متابعتي', Tone.plum, [
               _Tool(Icons.history_rounded, 'الاطلاع السريع', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickGlanceScreen()))),
               _Tool(Icons.insights_outlined, 'إحصاءات القراءة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatsScreen()))),
               _Tool(Icons.sort_rounded, 'الترتيب', () => showSortSheet(context)),
@@ -199,23 +206,113 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
       child: Row(children: [
         Container(
-          width: 50,
-          height: 50,
+          width: 52,
+          height: 52,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            gradient: const LinearGradient(colors: [Color(0xFF23466E), Color(0xFF2F5F94)], begin: Alignment.topRight, end: Alignment.bottomLeft),
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 10, offset: Offset(0, 3))],
           ),
-          child: const Icon(Icons.menu_book_rounded, color: Color(0xFFF1DFA8), size: 28),
+          child: ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.asset('assets/brand/icon.png', fit: BoxFit.cover)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('مكتبة العلماء السلفية', style: TextStyle(fontFamily: bookFont, fontSize: 25, fontWeight: FontWeight.w700, color: C.ink(context), height: 1.4)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text('مكتبة العلماء السلفية', style: TextStyle(fontFamily: bookFont, fontSize: 25, fontWeight: FontWeight.w700, color: C.ink(context), height: 1.4)),
+            ),
             Text(Hijri.today(), style: TextStyle(fontSize: 13.5, color: C.muted(context))),
           ]),
         ),
+        const SizedBox(width: 8),
+        GlassCircle(Icons.settings_rounded, tip: 'الإعدادات', onTap: () => shellTab.value = 3),
       ]),
     );
+  }
+}
+
+/// The four big cards at the top of the home page.
+class _Doors extends StatelessWidget {
+  final List<int> recent;
+  const _Doors({required this.recent});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Store.i;
+    final last = recent.isEmpty ? null : Catalog.byId[recent.first];
+    final lastPg = last == null ? 0 : (s.lastPg[last.id] ?? 1);
+    final due = s.dueReviews().length;
+    final plan = s.plans.entries.where((e) => Catalog.byId[e.key] != null).toList();
+    final planBook = plan.isEmpty ? null : Catalog.byId[plan.first.key];
+    Widget pair(Widget a, Widget b) => Row(children: [Expanded(child: a), const SizedBox(width: 12), Expanded(child: b)]);
+    return Column(children: [
+      pair(
+        Door(
+          icon: Icons.menu_book_rounded,
+          title: 'أكمل القراءة',
+          line: last == null ? 'اختر كتابًا' : last.shortName,
+          note: last == null ? 'كل كتب العلماء بين يديك' : 'صفحة ${Ar.num(lastPg)} من ${Ar.num(last.pages)}',
+          tone: Tone.blue,
+          art: last == null
+              ? null
+              : SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: Stack(alignment: Alignment.center, children: [
+                    SizedBox(
+                      width: 64,
+                      height: 64,
+                      child: CircularProgressIndicator(
+                        value: last.pages == 0 ? 0 : (lastPg / last.pages).clamp(0.0, 1.0),
+                        strokeWidth: 6,
+                        strokeCap: StrokeCap.round,
+                        backgroundColor: Tone.blue.withValues(alpha: 0.15),
+                        color: Tone.blue,
+                      ),
+                    ),
+                    Text('${Ar.num(last.pages == 0 ? 0 : (lastPg * 100 ~/ last.pages))}٪',
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Tone.blue)),
+                  ]),
+                ),
+          onTap: () async {
+            if (last != null) {
+              openReader(context, last, lastPg);
+            } else {
+              final b = await pickBook(context);
+              if (b != null && context.mounted) openReader(context, b, 1);
+            }
+          },
+        ),
+        Door(
+          icon: Icons.autorenew_rounded,
+          title: 'احفظ وراجِع',
+          line: due > 0 ? '${Ar.num(due)} للمراجعة الآن' : 'لا مراجعة الآن',
+          note: 'ما حفظتَه يعود إليك في أوقات متباعدة',
+          tone: Tone.gold,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewScreen())),
+        ),
+      ),
+      const SizedBox(height: 12),
+      pair(
+        Door(
+          icon: Icons.flag_rounded,
+          title: 'خطة الختم',
+          line: planBook == null ? 'ابدأ خطة' : planBook.shortName,
+          note: planBook == null ? 'كتاب تقسّمه على أيام فتختمه' : 'وردك اليوم ينتظرك',
+          tone: Tone.green,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlansScreen())),
+        ),
+        Door(
+          icon: Icons.lightbulb_rounded,
+          title: 'الفوائد المنتقاة',
+          line: 'من كلام العلماء',
+          note: 'كل فائدة تفتح موضعها في الكتاب',
+          tone: Tone.plum,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FawaidScreen())),
+        ),
+      ),
+    ]);
   }
 }
 
@@ -315,8 +412,9 @@ class _Tool {
 /// A titled group of tools, three to a row on a phone.
 class _ToolGroup extends StatelessWidget {
   final String title;
+  final Color tone;
   final List<_Tool> tools;
-  const _ToolGroup(this.title, this.tools);
+  const _ToolGroup(this.title, this.tone, this.tools);
 
   @override
   Widget build(BuildContext context) {
@@ -331,18 +429,13 @@ class _ToolGroup extends StatelessWidget {
             for (final t in tools)
               SizedBox(
                 width: w,
-                height: 112,
-                child: Material(
-                  color: C.card(context),
-                  borderRadius: BorderRadius.circular(18),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(18),
-                    onTap: t.tap,
-                    child: Container(
-                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: C.line(context))),
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                height: 122,
+                child: SoftCard(
+                  onTap: t.tap,
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+                  color: Color.alphaBlend(tone.withValues(alpha: C.dark(context) ? 0.12 : 0.05), C.card(context)),
                       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        Icon(t.icon, size: 28, color: C.accent(context)),
+                        ToneIcon(t.icon, tone, size: 44),
                         const SizedBox(height: 8),
                         Text(t.name,
                             textAlign: TextAlign.center,
@@ -350,10 +443,8 @@ class _ToolGroup extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: C.ink(context))),
                         if (t.note.isNotEmpty)
-                          Text(t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: C.gold(context))),
+                          Text(t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tone)),
                       ]),
-                    ),
-                  ),
                 ),
               ),
           ]);

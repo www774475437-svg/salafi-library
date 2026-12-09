@@ -24,7 +24,8 @@ class Updates {
   static final newer = ValueNotifier<int>(0);
 
   static Future<void> check() async {
-    if (kIsWeb || appBuild == 0) return;
+    // the APK is for Android only: an iPhone updates from the App Store or TestFlight
+    if (kIsWeb || appBuild == 0 || defaultTargetPlatform != TargetPlatform.android) return;
     try {
       final r = await http
           .get(Uri.parse('https://api.github.com/repos/www774475437-svg/salafi-library/releases/latest'))

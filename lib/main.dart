@@ -85,69 +85,102 @@ class Shell extends StatelessWidget {
           extendBody: true,
           body: IndexedStack(index: tab, children: const [HomeScreen(), SearchScreen(), LibraryScreen(), SettingsScreen()]),
           bottomNavigationBar: SafeArea(
-            minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: Container(
-              height: 66,
-              decoration: BoxDecoration(
-                color: C.card(context),
-                borderRadius: BorderRadius.circular(34),
-                border: Border.all(color: C.line(context)),
-                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: C.dark(context) ? 0.4 : 0.08), blurRadius: 18, offset: const Offset(0, 6))],
-              ),
-              child: Row(children: [
-                for (var i = 0; i < _tabs.length; i++) ...[
-                  if (i == 2)
-                    // the readers' sayings sit in the middle, a little raised
-                    Expanded(
-                      child: Transform.translate(
-                        offset: const Offset(0, -12),
-                        child: Center(
-                          child: Material(
-                            color: C.accent(context),
-                            shape: const CircleBorder(),
-                            elevation: 4,
-                            child: InkWell(
-                              customBorder: const CircleBorder(),
-                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReadersFawaidScreen())),
-                              child: const SizedBox(
-                                width: 58,
-                                height: 58,
-                                child: Icon(Icons.forum_rounded, color: Colors.white, size: 26),
-                              ),
-                            ),
+            minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+            child: SizedBox(
+              height: 74,
+              child: Stack(clipBehavior: Clip.none, children: [
+                Positioned.fill(top: 8, child: Glass(radius: 33, child: _Bar(tab: tab, tabs: _tabs))),
+                // the readers' sayings in the middle, raised a little out of the bar
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Transform.translate(
+                    offset: const Offset(0, -10),
+                    child: Pulse(
+                      low: 0.9,
+                      child: GestureDetector(
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReadersFawaidScreen())),
+                        child: Container(
+                          width: 60,
+                          height: 60,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF3A6FA8), Color(0xFF1E3F66)]),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 3),
+                            boxShadow: [BoxShadow(color: const Color(0xFF23466E).withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 6))],
                           ),
+                          child: const Icon(Icons.forum_rounded, color: Colors.white, size: 26),
                         ),
                       ),
                     ),
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(30),
-                      onTap: () => shellTab.value = i,
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 220),
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: tab == i ? C.accent(context).withValues(alpha: 0.14) : Colors.transparent,
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Icon(tab == i ? _tabs[i].$2 : _tabs[i].$1, color: tab == i ? C.accent(context) : C.muted(context), size: 25),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(_tabs[i].$3,
-                            style: TextStyle(
-                                fontSize: 12.5,
-                                fontWeight: tab == i ? FontWeight.w700 : FontWeight.w500,
-                                color: tab == i ? C.accent(context) : C.muted(context))),
-                      ]),
-                    ),
                   ),
-                ],
+                ),
               ]),
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+
+/// The four places of the bar, with a lens that slides to the chosen one.
+class _Bar extends StatelessWidget {
+  final int tab;
+  final List<(IconData, IconData, String)> tabs;
+  const _Bar({required this.tab, required this.tabs});
+
+  @override
+  Widget build(BuildContext context) {
+    // five equal slots: the middle one is left for the raised button
+    const slots = [0, 1, 3, 4];
+    return LayoutBuilder(builder: (context, c) {
+      final w = c.maxWidth / 5;
+      final rtl = Directionality.of(context) == TextDirection.rtl;
+      final at = slots[tab] * w;
+      return Stack(children: [
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutBack,
+          top: 6,
+          bottom: 6,
+          left: rtl ? null : at + 6,
+          right: rtl ? at + 6 : null,
+          width: w - 12,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: C.accent(context).withValues(alpha: C.dark(context) ? 0.22 : 0.12),
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+        ),
+        Row(children: [
+          for (var s = 0; s < 5; s++)
+            Expanded(
+              child: s == 2
+                  ? const SizedBox()
+                  : () {
+                      final i = slots.indexOf(s);
+                      final on = tab == i;
+                      final ink = on ? C.accent(context) : C.muted(context);
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () => shellTab.value = i,
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          AnimatedScale(
+                            scale: on ? 1.12 : 1,
+                            duration: const Duration(milliseconds: 300),
+                            curve: Curves.easeOutBack,
+                            child: Icon(on ? tabs[i].$2 : tabs[i].$1, color: ink, size: 24),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(tabs[i].$3, style: TextStyle(fontSize: 11.5, fontWeight: on ? FontWeight.w800 : FontWeight.w500, color: ink)),
+                        ]),
+                      );
+                    }(),
+            ),
+        ]),
+      ]);
+    });
   }
 }
