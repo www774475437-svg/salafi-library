@@ -845,9 +845,11 @@ class _Page extends StatelessWidget {
         }
         final st = Store.i;
         final pt = cleanPage(snap.data!.text, harakat: st.tashkeel);
-        final base = TextStyle(fontFamily: st.readFont, fontSize: st.fontSize, height: st.readFont == 'Amiri' ? 2.0 : 1.9, color: ink);
+        TextStyle baseAt(double fs) => TextStyle(fontFamily: st.readFont, fontSize: fs, height: st.readFont == 'Amiri' ? 2.0 : 1.9, color: ink);
         final heading = state.index?.headingAt(pg);
-        final content = <Widget>[
+        List<Widget> contentAt(double fs) {
+          final base = baseAt(fs);
+          return <Widget>[
             SelectableText.rich(
               key: ValueKey('t$pg-${state.selEpoch}'),
               TextSpan(children: _spans(context, pt, base)),
@@ -864,9 +866,51 @@ class _Page extends StatelessWidget {
               const SizedBox(height: 16),
               Divider(color: ink.withValues(alpha: 0.2), endIndent: 160),
               SelectableText(pt.foot,
-                  style: TextStyle(fontFamily: st.readFont, fontSize: st.fontSize * 0.72, height: 1.8, color: ink.withValues(alpha: 0.8))),
+                  style: TextStyle(fontFamily: st.readFont, fontSize: fs * 0.72, height: 1.8, color: ink.withValues(alpha: 0.8))),
             ],
-        ];
+          ];
+        }
+
+        final content = contentAt(st.fontSize);
+
+        // «كالكتاب»: the whole page must show at once, like a printed page, so the letters
+        // are made smaller until it fits (never below a size that is still easy to read).
+        double fitSize(double width, double height) {
+          final dir = Directionality.of(context);
+          final scaler = MediaQuery.textScalerOf(context);
+          double need(double fs) {
+            final body = TextPainter(
+              text: TextSpan(children: _spans(context, pt, baseAt(fs))),
+              textAlign: TextAlign.justify,
+              textDirection: dir,
+              textScaler: scaler,
+            )..layout(maxWidth: width);
+            var h = body.height;
+            if (pt.foot.isNotEmpty && !st.hideFoot) {
+              final foot = TextPainter(
+                text: TextSpan(text: pt.foot, style: TextStyle(fontFamily: st.readFont, fontSize: fs * 0.72, height: 1.8)),
+                textDirection: dir,
+                textScaler: scaler,
+              )..layout(maxWidth: width);
+              h += 16 + 16 + foot.height;
+            }
+            return h * 1.03 + 4; // a little room, as the selectable text lays out a hair taller
+          }
+
+          var hi = st.fontSize;
+          if (need(hi) <= height) return hi;
+          var lo = 12.0;
+          if (need(lo) > height) return lo; // a very long page: smallest size, and it scrolls
+          for (var i = 0; i < 9; i++) {
+            final mid = (lo + hi) / 2;
+            if (need(mid) <= height) {
+              lo = mid;
+            } else {
+              hi = mid;
+            }
+          }
+          return lo;
+        }
         if (flow) {
           // continuous text: pages one after another, with the page number between them
           return Padding(
@@ -913,9 +957,12 @@ class _Page extends StatelessWidget {
               ),
               Divider(height: 1, indent: 14, endIndent: 14, color: C.gold(context).withValues(alpha: 0.45)),
               Expanded(
-                child: Scrollbar(
-                  child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), children: content),
-                ),
+                child: LayoutBuilder(builder: (context, c) {
+                  final fs = fitSize(c.maxWidth - 40, c.maxHeight - 28);
+                  return Scrollbar(
+                    child: ListView(padding: const EdgeInsets.fromLTRB(20, 12, 20, 16), children: contentAt(fs)),
+                  );
+                }),
               ),
               Divider(height: 1, indent: 14, endIndent: 14, color: C.gold(context).withValues(alpha: 0.45)),
               Padding(
