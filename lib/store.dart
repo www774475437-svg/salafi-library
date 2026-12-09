@@ -80,6 +80,7 @@ class Store extends ChangeNotifier {
   bool keepOn = true; // the screen stays lit while reading
   bool volKeys = false; // the volume buttons turn the pages
   bool reviewNotify = false; // a notification when saved items are due for review
+  bool publishQuotes = true; // a quote with a topic also goes to «فوائد القرّاء» when signed in
   int sleepMinutes = 0; // while reading, the screen may sleep after this many minutes (0 = off)
   int firstRun = 0; // when the app was first opened (for the later «rate the app» reminder)
   final Map<String, int> pdfOffset = {}; // "book:vol" → scanned page minus printed page
@@ -144,6 +145,7 @@ class Store extends ChangeNotifier {
     volKeys = p.getBool('volKeys') ?? false;
     sleepMinutes = p.getInt('sleepMinutes') ?? 0;
     reviewNotify = p.getBool('reviewNotify') ?? false;
+    publishQuotes = p.getBool('publishQuotes') ?? true;
     firstRun = p.getInt('firstRun') ?? 0;
     if (firstRun == 0) {
       firstRun = DateTime.now().millisecondsSinceEpoch;
@@ -215,6 +217,7 @@ class Store extends ChangeNotifier {
     p.setBool('volKeys', volKeys);
     p.setInt('sleepMinutes', sleepMinutes);
     p.setBool('reviewNotify', reviewNotify);
+    p.setBool('publishQuotes', publishQuotes);
     p.setString('readLater', jsonEncode(readLater));
     p.setInt('lastReadAt', lastReadAt);
     p.setString('review', jsonEncode(review));
@@ -249,7 +252,8 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setSettings({int? themeMode, double? fontSize, String? readFont, int? paper, bool? tashkeel, int? readMode, bool? hideFoot, bool? keepOn, bool? volKeys, int? sleepMinutes, bool? reviewNotify}) {
+  void setSettings({int? themeMode, double? fontSize, String? readFont, int? paper, bool? tashkeel, int? readMode, bool? hideFoot, bool? keepOn, bool? volKeys, int? sleepMinutes, bool? reviewNotify, bool? publishQuotes}) {
+    if (publishQuotes != null) this.publishQuotes = publishQuotes;
     if (reviewNotify != null) {
       this.reviewNotify = reviewNotify;
       if (reviewNotify) Screen.askNotify();

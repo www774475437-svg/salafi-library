@@ -10,7 +10,6 @@ import '../turath.dart';
 import '../ui.dart';
 import '../update.dart';
 import 'reader.dart';
-import 'readers_feed.dart';
 import 'scholar.dart' show BookTile;
 
 /// Opens a page at random from the whole library.
@@ -206,54 +205,3 @@ class ReadLaterList extends StatelessWidget {
   }
 }
 
-/// «فوائد القرّاء»: what readers publish from their quotes, with likes,
-/// follows and a profile for each. The screens are ready; accounts come later.
-class ReadersFawaidScreen extends StatelessWidget {
-  const ReadersFawaidScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    void soon() => toast(context, 'يتوفّر قريبًا بإذن الله');
-    Widget stat(String n, String label) => Expanded(
-          child: Column(children: [
-            Text(n, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.ink(context))),
-            Text(label, style: TextStyle(fontSize: 12.5, color: C.muted(context))),
-          ]),
-        );
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('فوائد القرّاء'),
-          actions: [IconButton(tooltip: 'ابحث برقم القارئ', icon: const Icon(Icons.person_search_rounded), onPressed: soon)],
-          bottom: const TabBar(tabs: [Tab(text: 'الجديد'), Tab(text: 'من أتابعهم'), Tab(text: 'ملفّي')]),
-        ),
-        body: TabBarView(children: [
-          const ReadersFeed(),
-          const EmptyNote(Icons.group_outlined, 'هنا تظهر فوائد من تتابعهم.\nيتوفّر قريبًا بإذن الله.'),
-          ListView(padding: const EdgeInsets.fromLTRB(16, 14, 16, 30), children: [
-            SoftCard(
-              child: Column(children: [
-                CircleAvatar(radius: 34, backgroundColor: C.accent(context).withValues(alpha: 0.14), child: Icon(Icons.person_rounded, size: 38, color: C.accent(context))),
-                const SizedBox(height: 10),
-                Text('زائر', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.ink(context))),
-                Text('الرقم الشخصي: ـــــــ', style: TextStyle(fontSize: 13.5, color: C.muted(context))),
-                const SizedBox(height: 14),
-                Row(children: [stat('٠', 'فوائدي'), stat('٠', 'الإعجابات'), stat('٠', 'المتابِعون'), stat('٠', 'أتابعهم')]),
-              ]),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(onPressed: soon, icon: const Icon(Icons.login_rounded), label: const Text('الدخول بحساب جوجل')),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: soon, icon: const Icon(Icons.person_add_alt_rounded), label: const Text('إنشاء حساب بالاسم')),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(onPressed: soon, icon: const Icon(Icons.support_agent_rounded), label: const Text('تواصل معنا (ثلاث رسائل في اليوم)')),
-            const SizedBox(height: 14),
-            Text('بعد الدخول: تنشر اقتباساتك بموضوعاتها، ويراها القرّاء ويعجبون بها ويتابعونك، ولا مراسلة بين القرّاء.',
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, height: 1.7, color: C.muted(context))),
-          ]),
-        ]),
-      ),
-    );
-  }
-}

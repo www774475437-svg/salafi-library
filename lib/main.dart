@@ -8,7 +8,8 @@ import 'catalog.dart';
 import 'fawaid.dart';
 import 'masail.dart';
 import 'screens/home.dart';
-import 'screens/more.dart' show ReadersFawaidScreen;
+import 'screens/readers.dart' show ReadersFawaidScreen;
+import 'cloud.dart';
 import 'screens/library.dart';
 import 'screens/search.dart';
 import 'screens/settings.dart';
@@ -27,6 +28,7 @@ Future<void> main() async {
   await Fawaid.load();
   Fawaid.feedWidget();
   Store.i.scheduleReviewReminder();
+  Cloud.i.init(); // accounts and «فوائد القرّاء»; not awaited, the library never waits for the internet
   RemoteConfig.load(); // not awaited: the app opens with what it last knew
   // on the website our own bar handles selected text, not the browser's menu
   if (kIsWeb) await BrowserContextMenu.disableContextMenu();
@@ -83,7 +85,9 @@ class Shell extends StatelessWidget {
         },
         child: Scaffold(
           extendBody: true,
-          body: IndexedStack(index: tab, children: const [HomeScreen(), SearchScreen(), LibraryScreen(), SettingsScreen()]),
+          body: Stack(fit: StackFit.expand, children: [
+            for (final (i, page) in const [HomeScreen(), SearchScreen(), LibraryScreen(), SettingsScreen()].indexed) _TabLayer(active: i == tab, child: page),
+          ]),
           bottomNavigationBar: SafeArea(
             minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
             child: SizedBox(
@@ -182,5 +186,37 @@ class _Bar extends StatelessWidget {
         ]),
       ]);
     });
+  }
+}
+
+
+/// One page of the bar. All four stay alive (their place and scroll are kept); the chosen one
+/// comes forward with a short fade and rise, the others step back and stop listening.
+class _TabLayer extends StatelessWidget {
+  final bool active;
+  final Widget child;
+  const _TabLayer({required this.active, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !active,
+      child: TickerMode(
+        enabled: active,
+        child: ExcludeSemantics(
+          excluding: !active,
+          child: AnimatedSlide(
+            offset: active ? Offset.zero : const Offset(0, 0.015),
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: active ? 1 : 0,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

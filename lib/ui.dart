@@ -36,6 +36,9 @@ ThemeData buildTheme(Brightness b) {
     pageTransitionsTheme: const PageTransitionsTheme(builders: {
       TargetPlatform.android: CupertinoPageTransitionsBuilder(),
       TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
     }),
     colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: b, surface: bg, primary: accent),
     appBarTheme: AppBarTheme(

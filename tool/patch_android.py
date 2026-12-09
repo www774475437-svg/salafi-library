@@ -114,6 +114,8 @@ android {''', 1)
     buildTypes {''', 1)
     g = g.replace('signingConfig = signingConfigs.getByName("debug")',
                   'signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")', 1)
+# Firebase sign-in needs Android 6 at least
+g = g.replace("minSdk = flutter.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 23)")
 kts.write_text(g, encoding="utf-8")
 print("build.gradle.kts patched")
 

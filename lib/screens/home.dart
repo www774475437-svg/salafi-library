@@ -10,6 +10,8 @@ import '../update.dart';
 import 'book.dart';
 import 'fawaid.dart';
 import 'more.dart';
+import 'readers.dart' show ReadersFawaidScreen, MyPage;
+import '../cloud.dart';
 import 'extras.dart';
 import 'glance.dart';
 import 'review.dart';
@@ -70,11 +72,32 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ),
+            // the readers' sayings first: the heart of the app
+            const _ReadersHero(),
             // four living cards: where you were, what to review, your plan, the sayings
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
               child: _Doors(recent: recent),
             ),
+            if (Store.i.recent.isNotEmpty && Store.i.idleDays() >= 3 && Catalog.byId[Store.i.recent.first] != null)
+              _Banner(
+                icon: Icons.schedule_rounded,
+                title: 'استأنف قراءتك',
+                text: 'لم تفتح «${Catalog.byId[Store.i.recent.first]!.shortName}» منذ ${Ar.num(Store.i.idleDays())} أيام.',
+                onTap: () => openReader(context, Catalog.byId[Store.i.recent.first]!, Store.i.lastPg[Store.i.recent.first] ?? 1),
+              ),
+            for (final e in Store.i.pagesRead.entries)
+                if (Catalog.byId[e.key] != null && Store.i.readShare(e.key, Catalog.byId[e.key]!.pages) >= 0.9 && Store.i.readShare(e.key, Catalog.byId[e.key]!.pages) < 1)
+                  _Banner(
+                    icon: Icons.flag_rounded,
+                    title: 'قاربتَ على الختم',
+                    text: 'بقي على «${Catalog.byId[e.key]!.shortName}» ${Ar.num(Catalog.byId[e.key]!.pages - e.value.length)} صفحات.',
+                    onTap: () => openReader(context, Catalog.byId[e.key]!, Store.i.lastPg[e.key] ?? 1),
+                  ),
+            if (Store.i.dailyMinutes >= 0 && !Store.i.readToday() && (DateTime.now().hour * 60 + DateTime.now().minute) >= Store.i.dailyMinutes)
+              _Banner(icon: Icons.alarm_rounded, title: 'وقت قراءتك اليومي', text: 'لم تقرأ اليوم بعد، ولو صفحة واحدة.', onTap: () => openLastBook(context)),
+            if (rateReminderDue())
+              _Banner(icon: Icons.thumb_up_alt_outlined, title: 'قيّم التطبيق', text: 'تقييمك يعين على وصول المكتبة إلى غيرك.', onTap: () => rateApp(context)),
             if (Fawaid.today() != null) ...[
               SectionTitle('الفوائد المنتقاة', onMore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FawaidScreen()))),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FaidaCard(Fawaid.today()!, title: 'فائدة اليوم')),
@@ -92,6 +115,27 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             ],
+            const SectionTitle('استكشف'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: _Explore([
+                _Tool(Icons.flag_rounded, 'خطة ختم كتاب', 'كتاب تقسّمه على أيام', Tone.green, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlansScreen()))),
+                _Tool(Icons.account_tree_rounded, 'الفهرس الموضوعي', 'المسائل مرتّبة بالأبواب', Tone.teal, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen()))),
+                _Tool(Icons.quiz_rounded, 'الفتاوى بالأسئلة', 'سؤال وجواب من كتب العلماء', Tone.blue, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen(fatawa: true)))),
+                _Tool(Icons.edit_note_rounded, 'دفتر البحث', 'اجمع النقول تحت عنوان', Tone.plum, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotebooksScreen()))),
+                _Tool(Icons.record_voice_over_rounded, 'تسميع المتون', 'تُخفى الكلمات ثم تكشفها', Tone.gold, () async {
+                  final b = await pickBook(context);
+                  if (b != null && context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => MemorizeScreen(b)));
+                }),
+                _Tool(Icons.category_rounded, 'المكتبة حسب العلم', 'العقيدة والفقه والحديث…', Tone.brick, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SciencesScreen()))),
+                _Tool(Icons.collections_bookmark_rounded, 'قوائمي للكتب', 'كتب تجمعها لغرض', Tone.blue, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShelvesScreen()))),
+                _Tool(Icons.school_rounded, 'منهج طالب العلم', 'الكتب على ترتيب الطلب', Tone.green, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinhajScreen()))),
+                _Tool(Icons.insights_rounded, 'إحصاءات القراءة', 'أسبوعك مقارنة بما قبله', Tone.plum, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatsScreen()))),
+                _Tool(Icons.history_rounded, 'الاطلاع السريع', 'سجلّ ما قرأتَ وفعلتَ', Tone.teal, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickGlanceScreen()))),
+                _Tool(Icons.alarm_rounded, 'وقت القراءة', Store.i.dailyMinutes >= 0 ? dailyText() : 'تذكير يومي بوردك', Tone.gold, () => setDailyReminder(context)),
+                _Tool(Icons.shuffle_rounded, 'افتح لي صفحة', 'صفحة من كتاب لا تعرفه', Tone.brick, () => openRandomPage(context)),
+              ]),
+            ),
             SectionTitle('العلماء', onMore: null),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -116,52 +160,6 @@ class HomeScreen extends StatelessWidget {
                 }),
               ),
             ],
-            // the tools, gathered by what they are for, in small tiles
-            _ToolGroup('القراءة', Tone.blue, [
-              _Tool(Icons.flag_outlined, 'خطة ختم كتاب', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PlansScreen()))),
-              _Tool(Icons.collections_bookmark_outlined, 'قوائمي للكتب', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShelvesScreen()))),
-              _Tool(Icons.category_outlined, 'المكتبة حسب العلم', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SciencesScreen()))),
-              _Tool(Icons.school_outlined, 'منهج طالب العلم', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const MinhajScreen()))),
-              _Tool(Icons.alarm_rounded, 'وقت القراءة', () => setDailyReminder(context), note: Store.i.dailyMinutes >= 0 ? dailyText() : ''),
-              _Tool(Icons.shuffle_rounded, 'افتح لي صفحة', () => openRandomPage(context)),
-            ]),
-            _ToolGroup('البحث والفهارس', Tone.teal, [
-              _Tool(Icons.account_tree_outlined, 'الفهرس الموضوعي', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen()))),
-              _Tool(Icons.quiz_outlined, 'الفتاوى بالأسئلة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TopicIndexScreen(fatawa: true)))),
-              _Tool(Icons.edit_note_rounded, 'دفتر البحث', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NotebooksScreen()))),
-            ]),
-            _ToolGroup('الحفظ والمراجعة', Tone.gold, [
-              _Tool(Icons.autorenew_rounded, 'احفظ وراجِع', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReviewScreen())),
-                  note: Store.i.dueReviews().isEmpty ? '' : '${Ar.num(Store.i.dueReviews().length)} للمراجعة'),
-              _Tool(Icons.record_voice_over_outlined, 'تسميع المتون', () async {
-                final b = await pickBook(context);
-                if (b != null && context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => MemorizeScreen(b)));
-              }),
-            ]),
-            _ToolGroup('متابعتي', Tone.plum, [
-              _Tool(Icons.history_rounded, 'الاطلاع السريع', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const QuickGlanceScreen()))),
-              _Tool(Icons.insights_outlined, 'إحصاءات القراءة', () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StatsScreen()))),
-              _Tool(Icons.sort_rounded, 'الترتيب', () => showSortSheet(context)),
-            ]),
-            if (Store.i.recent.isNotEmpty && Store.i.idleDays() >= 3 && Catalog.byId[Store.i.recent.first] != null)
-              _Banner(
-                icon: Icons.schedule_rounded,
-                title: 'استأنف قراءتك',
-                text: 'لم تفتح «${Catalog.byId[Store.i.recent.first]!.shortName}» منذ ${Ar.num(Store.i.idleDays())} أيام.',
-                onTap: () => openReader(context, Catalog.byId[Store.i.recent.first]!, Store.i.lastPg[Store.i.recent.first] ?? 1),
-              ),
-            for (final e in Store.i.pagesRead.entries)
-                if (Catalog.byId[e.key] != null && Store.i.readShare(e.key, Catalog.byId[e.key]!.pages) >= 0.9 && Store.i.readShare(e.key, Catalog.byId[e.key]!.pages) < 1)
-                  _Banner(
-                    icon: Icons.flag_rounded,
-                    title: 'قاربتَ على الختم',
-                    text: 'بقي على «${Catalog.byId[e.key]!.shortName}» ${Ar.num(Catalog.byId[e.key]!.pages - e.value.length)} صفحات.',
-                    onTap: () => openReader(context, Catalog.byId[e.key]!, Store.i.lastPg[e.key] ?? 1),
-                  ),
-            if (Store.i.dailyMinutes >= 0 && !Store.i.readToday() && (DateTime.now().hour * 60 + DateTime.now().minute) >= Store.i.dailyMinutes)
-              _Banner(icon: Icons.alarm_rounded, title: 'وقت قراءتك اليومي', text: 'لم تقرأ اليوم بعد، ولو صفحة واحدة.', onTap: () => openLastBook(context)),
-            if (rateReminderDue())
-              _Banner(icon: Icons.thumb_up_alt_outlined, title: 'قيّم التطبيق', text: 'تقييمك يعين على وصول المكتبة إلى غيرك.', onTap: () => rateApp(context)),
             if (lastHl != null && Catalog.byId[lastHl.book] != null) ...[
               SectionTitle('من مظلّلاتك', onMore: () => shellTab.value = 2),
               Padding(
@@ -400,56 +398,122 @@ class _ScholarCard extends StatelessWidget {
 }
 
 
-/// One tool of the home page: an icon and a short name, and a small note under it when there is one.
+/// One tool of «استكشف»: a coloured square, its name, and a quiet line under it.
 class _Tool {
   final IconData icon;
-  final String name;
+  final String name, note;
+  final Color tone;
   final VoidCallback tap;
-  final String note;
-  const _Tool(this.icon, this.name, this.tap, {this.note = ''});
+  const _Tool(this.icon, this.name, this.note, this.tone, this.tap);
 }
 
-/// A titled group of tools, three to a row on a phone.
-class _ToolGroup extends StatelessWidget {
-  final String title;
-  final Color tone;
+/// The tools two by two (three or four on a wide screen), each card tinted with its own colour.
+class _Explore extends StatelessWidget {
   final List<_Tool> tools;
-  const _ToolGroup(this.title, this.tone, this.tools);
+  const _Explore(this.tools);
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) {
+      final cols = c.maxWidth > 900 ? 4 : c.maxWidth > 560 ? 3 : 2;
+      final w = (c.maxWidth - (cols - 1) * 12) / cols;
+      return Wrap(spacing: 12, runSpacing: 12, children: [
+        for (final t in tools)
+          SizedBox(
+            width: w,
+            child: SoftCard(
+              onTap: t.tap,
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              color: Color.alphaBlend(t.tone.withValues(alpha: C.dark(context) ? 0.14 : 0.06), C.card(context)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: t.tone, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(t.icon, color: Colors.white, size: 23),
+                ),
+                const SizedBox(height: 10),
+                Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: C.ink(context))),
+                const SizedBox(height: 3),
+                Text(t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: C.muted(context))),
+              ]),
+            ),
+          ),
+      ]);
+    });
+  }
+}
+
+/// «فوائد القرّاء» at the top of the home page: the newest saying a reader published,
+/// and the two ways in (all the sayings, and his own page).
+class _ReadersHero extends StatefulWidget {
+  const _ReadersHero();
+  @override
+  State<_ReadersHero> createState() => _ReadersHeroState();
+}
+
+class _ReadersHeroState extends State<_ReadersHero> {
+  Post? newest;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    // the cloud may still be starting when the home page first shows
+    for (var i = 0; i < 10 && !Cloud.i.ready; i++) {
+      await Future.delayed(const Duration(milliseconds: 400));
+    }
+    final (got, _) = await Cloud.i.latest(n: 1);
+    if (mounted && got.isNotEmpty) setState(() => newest = got.first);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SectionTitle(title, onMore: null),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: LayoutBuilder(builder: (context, c) {
-          final cols = c.maxWidth > 900 ? 6 : c.maxWidth > 560 ? 4 : 3;
-          final w = (c.maxWidth - (cols - 1) * 10) / cols;
-          return Wrap(spacing: 10, runSpacing: 10, children: [
-            for (final t in tools)
-              SizedBox(
-                width: w,
-                height: 122,
-                child: SoftCard(
-                  onTap: t.tap,
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-                  color: Color.alphaBlend(tone.withValues(alpha: C.dark(context) ? 0.12 : 0.05), C.card(context)),
-                      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                        ToneIcon(t.icon, tone, size: 44),
-                        const SizedBox(height: 8),
-                        Text(t.name,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, height: 1.3, fontWeight: FontWeight.w700, color: C.ink(context))),
-                        if (t.note.isNotEmpty)
-                          Text(t.note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: tone)),
-                      ]),
+    final f = Fawaid.today();
+    final text = newest?.text ?? f?.text ?? 'ما يقتبسه القرّاء من كتب العلماء، فائدة بعد فائدة.';
+    final who = newest != null ? 'نشرها ${newest!.name}' : 'فوائد يختارها القرّاء من الكتب';
+    const cream = Color(0xFFF3E9CF);
+    const gold = Color(0xFFE1C478);
+    void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReadersFawaidScreen()));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Pulse(
+        low: 0.98,
+        child: GestureDetector(
+          onTap: open,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              gradient: const LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF1E3F66), Color(0xFF15120F)]),
+              boxShadow: [BoxShadow(color: const Color(0xFF1E3F66).withValues(alpha: 0.30), blurRadius: 18, offset: const Offset(0, 8))],
+            ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Icon(Icons.forum_rounded, color: gold, size: 22),
+                const SizedBox(width: 8),
+                const Expanded(child: Text('فوائد القرّاء', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: cream))),
+                Text('الجديد', style: TextStyle(fontSize: 12.5, color: cream.withValues(alpha: 0.7))),
+                Icon(Icons.chevron_left_rounded, color: cream.withValues(alpha: 0.7)),
+              ]),
+              const SizedBox(height: 12),
+              Text('«$text»', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: bookFont, fontSize: 18, height: 1.85, color: cream)),
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: cream.withValues(alpha: 0.75)))),
+                TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: gold, visualDensity: VisualDensity.compact),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(appBar: AppBar(title: const Text('صفحتي')), body: const MyPage()))),
+                  icon: const Icon(Icons.person_rounded, size: 18),
+                  label: const Text('صفحتي'),
                 ),
-              ),
-          ]);
-        }),
+              ]),
+            ]),
+          ),
+        ),
       ),
-    ]);
+    );
   }
 }
