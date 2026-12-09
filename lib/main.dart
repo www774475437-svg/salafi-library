@@ -198,22 +198,20 @@ class _TabLayer extends StatelessWidget {
   const _TabLayer({required this.active, required this.child});
   @override
   Widget build(BuildContext context) {
+    // the fade itself must keep running when the page steps back, so only the page inside is paused
     return IgnorePointer(
       ignoring: !active,
-      child: TickerMode(
-        enabled: active,
-        child: ExcludeSemantics(
-          excluding: !active,
-          child: AnimatedSlide(
-            offset: active ? Offset.zero : const Offset(0, 0.015),
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            child: AnimatedOpacity(
-              opacity: active ? 1 : 0,
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOut,
-              child: child,
-            ),
+      child: ExcludeSemantics(
+        excluding: !active,
+        child: AnimatedSlide(
+          offset: active ? Offset.zero : const Offset(0, 0.015),
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: active ? 1 : 0,
+            duration: Duration(milliseconds: active ? 220 : 120),
+            curve: Curves.easeOut,
+            child: TickerMode(enabled: active, child: child),
           ),
         ),
       ),

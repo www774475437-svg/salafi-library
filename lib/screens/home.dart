@@ -10,7 +10,7 @@ import '../update.dart';
 import 'book.dart';
 import 'fawaid.dart';
 import 'more.dart';
-import 'readers.dart' show ReadersFawaidScreen, MyPage;
+import 'readers.dart' show ReadersFawaidScreen, MyPage, quoted;
 import '../cloud.dart';
 import 'extras.dart';
 import 'glance.dart';
@@ -499,7 +499,7 @@ class _ReadersHeroState extends State<_ReadersHero> {
                 Icon(Icons.chevron_left_rounded, color: cream.withValues(alpha: 0.7)),
               ]),
               const SizedBox(height: 12),
-              Text('«$text»', maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: bookFont, fontSize: 18, height: 1.85, color: cream)),
+              Text(quoted(text), maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: bookFont, fontSize: 18, height: 1.85, color: cream)),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(child: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: cream.withValues(alpha: 0.75)))),

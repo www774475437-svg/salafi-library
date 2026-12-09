@@ -29,6 +29,12 @@ Future<void> publishQuote(BuildContext context, BookInfo b, int pg, String text,
   if (context.mounted) toast(context, err ?? 'ونُشر في «فوائد القرّاء»');
 }
 
+/// The saying between «», unless it already has them.
+String quoted(String t) {
+  final x = t.trim();
+  return x.startsWith('«') ? x : '«$x»';
+}
+
 /// The samples shown while nobody has published yet, or when there is no internet.
 List<Post> _samples() => [
       for (final (i, f) in Fawaid.all.take(4).indexed)
@@ -283,11 +289,11 @@ class _FeedPage extends StatelessWidget {
             child: Stack(children: [
               Positioned.fill(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 30, 84, 120),
+                  padding: const EdgeInsets.fromLTRB(84, 30, 24, 130),
                   child: Center(
                     child: SingleChildScrollView(
                       child: Text(
-                        '«${f.text}»',
+                        quoted(f.text),
                         textAlign: TextAlign.center,
                         textDirection: TextDirection.rtl,
                         style: TextStyle(fontFamily: bookFont, fontSize: size, height: 1.9, color: cream),
@@ -344,11 +350,11 @@ class _FeedPage extends StatelessWidget {
                 left: 16,
                 right: 16,
                 bottom: 22,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   if (f.scholar.isNotEmpty)
                     Text(f.scholar, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: gold)),
                   const SizedBox(height: 4),
-                  Text(f.src, textAlign: TextAlign.right, style: const TextStyle(fontSize: 12.5, color: Color(0xB3F3E9CF))),
+                  Text(f.src, style: const TextStyle(fontSize: 12.5, color: Color(0xB3F3E9CF))),
                   const SizedBox(height: 10),
                   InkWell(
                     borderRadius: BorderRadius.circular(20),
@@ -609,7 +615,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
                   child: SoftCard(
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Scaffold(backgroundColor: const Color(0xFF15120F), appBar: AppBar(backgroundColor: const Color(0xFF15120F), foregroundColor: const Color(0xFFF3E9CF)), body: Feed(posts: posts!, start: i)))),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('«${x.text}»', maxLines: 5, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: bookFont, fontSize: 17, height: 1.8, color: C.ink(context))),
+                      Text(quoted(x.text), maxLines: 5, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: bookFont, fontSize: 17, height: 1.8, color: C.ink(context))),
                       const SizedBox(height: 8),
                       Row(children: [
                         Expanded(child: Text(x.src, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: C.muted(context)))),
@@ -712,7 +718,7 @@ class MyPage extends StatelessWidget {
       data: dark ? buildTheme(Brightness.dark) : Theme.of(context),
       child: Builder(
         builder: (context) => Material(
-          color: dark ? C.bg(context) : Colors.transparent,
+          color: dark ? const Color(0xFF15120F) : Colors.transparent,
           child: ListenableBuilder(
             listenable: Cloud.i,
             builder: (context, _) {

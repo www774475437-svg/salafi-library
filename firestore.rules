@@ -1,0 +1,71 @@
+rules_version = '2';
+// «مكتبة العلماء السلفية»: accounts and «فوائد القرّاء».
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function me(uid) { return signed() && request.auth.uid == uid; }
+    function dev() { return signed() && request.auth.token.email == 'www774475437@gmail.com' && request.auth.token.email_verified == true; }
+    function banned() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('banned', false) == true;
+    }
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if me(uid)
+        && request.resource.data.get('verified', false) == false
+        && request.resource.data.get('banned', false) == false;
+      allow update: if (me(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verified', 'banned', 'pid'])) || dev();
+      allow delete: if me(uid) || dev();
+      match /following/{other} {
+        allow read: if true;
+        allow write: if me(uid);
+      }
+      match /followers/{other} {
+        allow read: if true;
+        allow write: if me(other);
+      }
+    }
+
+    match /pids/{pid} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+      allow delete: if (signed() && resource.data.uid == request.auth.uid) || dev();
+    }
+
+    match /posts/{id} {
+      allow read: if true;
+      allow create: if signed() && !banned()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.likes == 0
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 4000;
+      allow update: if (signed()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && (request.resource.data.likes == resource.data.likes + 1 || request.resource.data.likes == resource.data.likes - 1))
+        || (signed() && resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'topic']))
+        || dev();
+      allow delete: if (signed() && resource.data.uid == request.auth.uid) || dev();
+      match /likes/{uid} {
+        allow read: if true;
+        allow create, delete: if me(uid);
+      }
+    }
+
+    match /msgs/{id} {
+      allow create: if signed() && !banned()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 2000
+        && request.resource.data.reply == '';
+      allow read: if dev() || (signed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if dev();
+    }
+
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if dev();
+    }
+  }
+}
