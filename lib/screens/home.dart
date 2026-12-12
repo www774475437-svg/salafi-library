@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 
 import '../catalog.dart';
@@ -44,7 +44,8 @@ class HomeScreen extends StatelessWidget {
                       onTap: () => openLink(apkUrl),
                     ),
             ),
-            if (kIsWeb)
+            // not on an iPhone's browser, nor in the pictures made for the stores (?shots)
+            if (kIsWeb && defaultTargetPlatform != TargetPlatform.iOS && !Uri.base.queryParameters.containsKey('shots'))
               _Banner(
                 icon: Icons.android_rounded,
                 title: 'حمّل تطبيق أندرويد',

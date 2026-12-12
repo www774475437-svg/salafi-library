@@ -1,14 +1,10 @@
 [
-  ["a01_home", []],
-  ["a02_scroll3000", [["scroll", 3000]]],
-  ["a03_scroll6000", [["scroll", 3000]]],
-  ["a04_scroll9000", [["scroll", 3000]]],
-  ["a05_feed", [["scroll", -20000], ["wait", 800], ["tap", 215, 868], ["wait", 3000]]],
-  ["a06_feed_mine", [["tap", 70, 100], ["wait", 2000]]],
-  ["a07_back_home", [["tap", 405, 50], ["wait", 1500]]],
-  ["a08_continue_door", [["tap", 317, 560], ["wait", 2500]]],
-  ["a09_typed", [["type", "مدارج السالكين"], ["wait", 3000]]],
-  ["a10_search_tab", [["key", "Escape"], ["wait", 1000], ["tap", 295, 880], ["wait", 2000]]],
-  ["a11_settings_tab", [["tap", 55, 880], ["wait", 2000]]],
-  ["a12_library_tab", [["tap", 134, 880], ["wait", 2000]]]
+  ["b01_pick", [["tap", 317, 560], ["wait", 2500]]],
+  ["b02_typed", [["tap", 215, 120], ["type", "مدارج"], ["wait", 3000]]],
+  ["b03_open", [["tap", 300, 200], ["wait", 9000]]],
+  ["b04_next", [["tap", 25, 880], ["wait", 4000]]],
+  ["b05_back", [["tap", 408, 28], ["wait", 2000], ["tap", 295, 880], ["wait", 2000]]],
+  ["b06_searchtyped", [["tap", 215, 90], ["type", "الصبر"], ["key", "Enter"], ["wait", 9000]]],
+  ["b07_lib", [["tap", 134, 880], ["wait", 2500]]],
+  ["b08_set", [["tap", 55, 880], ["wait", 2500]]]
 ]

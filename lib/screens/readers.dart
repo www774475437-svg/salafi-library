@@ -71,6 +71,7 @@ class ReadersFawaidScreen extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: const Color(0xFF15120F),
           foregroundColor: const Color(0xFFF3E9CF),
+          titleTextStyle: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFFF3E9CF)),
           title: const Text('فوائد القرّاء'),
           actions: [
             IconButton(tooltip: 'ابحث برقم القارئ', icon: const Icon(Icons.person_search_rounded), onPressed: () => _findByNumber(context)),
