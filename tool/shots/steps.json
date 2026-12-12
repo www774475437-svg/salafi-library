@@ -1,0 +1,6 @@
+[
+  ["phone_01_home", []],
+  ["phone_02_home_mid", [["scroll", 700]]],
+  ["phone_03_home_low", [["scroll", 900]]],
+  ["phone_04_home_lower", [["scroll", 900]]]
+]
