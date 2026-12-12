@@ -63,6 +63,12 @@ service cloud.firestore {
       allow update, delete: if dev();
     }
 
+    match /reports/{id} {
+      allow create: if signed() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reason is string && request.resource.data.text.size() <= 600;
+      allow read, delete: if dev();
+    }
+
     match /config/{doc} {
       allow read: if true;
       allow write: if dev();

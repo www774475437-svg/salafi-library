@@ -491,6 +491,55 @@ class Cloud extends ChangeNotifier {
     }
   }
 
+  // ------------------------------------------------------------ reports
+
+  /// A reader tells the developer that a saying is wrong or offensive.
+  Future<bool> report(Post p, String reason) async {
+    if (!signedIn) return false;
+    try {
+      await _db.collection('reports').add({
+        'uid': uid,
+        'name': me?.name ?? '',
+        'post': p.id,
+        'author': p.uid,
+        'authorName': p.name,
+        'text': p.text.length > 600 ? p.text.substring(0, 600) : p.text,
+        'reason': reason,
+        'at': now,
+      });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// The reports, newest first (the developer only).
+  Future<List<Doc>> reports() async {
+    if (!isDev) return [];
+    try {
+      final s = await _db.collection('reports').orderBy('at', descending: true).limit(200).get();
+      return [for (final d in s.docs) {...d.data(), 'id': d.id}];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> closeReport(String id) async {
+    try {
+      await _db.collection('reports').doc(id).delete();
+    } catch (_) {}
+  }
+
+  /// Deletes a saying by its id (the developer, from a report).
+  Future<bool> deletePostId(String id) async {
+    try {
+      await _db.collection('posts').doc(id).delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // ------------------------------------------------------------ the developer
 
   Future<bool> setVerified(String id, bool on) async {

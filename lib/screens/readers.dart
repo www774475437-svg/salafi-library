@@ -165,7 +165,7 @@ class _LatestState extends State<_Latest> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     if (loading && posts.isEmpty) return const Center(child: CircularProgressIndicator(color: Color(0xFFE1C478)));
-    final list = samples ? _samples() : posts;
+    final list = samples ? _samples() : [for (final p in posts) if (!Store.i.blocked.contains(p.uid)) p];
     if (list.isEmpty) return const _DarkNote(Icons.forum_outlined, 'لا توجد فوائد بعد.');
     return RefreshIndicator(
       onRefresh: () => _load(),
@@ -221,7 +221,7 @@ class _FollowingState extends State<_Following> with AutomaticKeepAliveClientMix
     if (!Cloud.i.signedIn) return const _DarkNote(Icons.group_outlined, 'ادخل بحسابك من «صفحتي»، ثم تابع من تحب من القرّاء لتظهر فوائدهم هنا.');
     if (posts == null) return const Center(child: CircularProgressIndicator(color: Color(0xFFE1C478)));
     if (posts!.isEmpty) return const _DarkNote(Icons.group_outlined, 'لا تتابع أحدًا بعد.\nافتح صفحة قارئ من «الجديد» واضغط «تابِع».');
-    return RefreshIndicator(onRefresh: _load, child: Feed(posts: posts!));
+    return RefreshIndicator(onRefresh: _load, child: Feed(posts: [for (final p in posts!) if (!Store.i.blocked.contains(p.uid)) p]));
   }
 }
 
@@ -340,6 +340,10 @@ class _FeedPage extends StatelessWidget {
                       b != null ? openReader(context, b, f.pg) : toast(context, 'المصدر: ${f.src}');
                     },
                   ),
+                  if (!sample && f.uid != Cloud.i.uid) ...[
+                    const SizedBox(height: 18),
+                    _SideBtn(icon: Icons.flag_outlined, label: 'إبلاغ', color: cream, onTap: () => reportPost(context, f)),
+                  ],
                   if (Cloud.i.isDev && !sample) ...[
                     const SizedBox(height: 18),
                     _SideBtn(icon: Icons.delete_outline_rounded, label: 'حذف', color: cream, onTap: () => _delete(context, f)),
@@ -391,6 +395,38 @@ class _FeedPage extends StatelessWidget {
     if (ok != true || !context.mounted) return;
     final done = await Cloud.i.deletePost(p);
     if (context.mounted) toast(context, done ? 'حُذفت' : 'تعذّر الحذف');
+  }
+}
+
+const reportReasons = ['كلام مسيء أو غير لائق', 'ليس من كتب أهل العلم', 'المصدر خطأ', 'خطأ في النص', 'تكرار أو إزعاج', 'سبب آخر'];
+
+/// «إبلاغ»: tells the developer, and offers to stop seeing the reader at once.
+Future<void> reportPost(BuildContext context, Post p) async {
+  if (!Cloud.i.signedIn) {
+    toast(context, 'ادخل بحسابك من «صفحتي» لتبلّغ عن فائدة');
+    return;
+  }
+  final reason = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        const Padding(padding: EdgeInsets.fromLTRB(16, 0, 16, 8), child: Text('الإبلاغ عن هذه الفائدة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800))),
+        for (final r in reportReasons) ListTile(leading: const Icon(Icons.flag_outlined), title: Text(r), onTap: () => Navigator.pop(c, r)),
+      ]),
+    ),
+  );
+  if (reason == null || !context.mounted) return;
+  final ok = await Cloud.i.report(p, reason);
+  if (!context.mounted) return;
+  if (!ok) {
+    toast(context, 'تعذّر الإبلاغ، تحقّق من الإنترنت');
+    return;
+  }
+  final block = await confirm(context, 'وصل بلاغك إلى المطوّر', 'هل تريد أيضًا حجب ${p.name} فلا تظهر لك فوائده؟');
+  if (block == true) {
+    Store.i.setBlocked(p.uid, true);
+    if (context.mounted) toast(context, 'حُجب ${p.name}');
   }
 }
 
@@ -567,6 +603,24 @@ class _ProfileBodyState extends State<_ProfileBody> {
                         : FilledButton.icon(onPressed: () => _follow(context, pr, true), icon: const Icon(Icons.person_add_alt_rounded), label: const Text('تابِع')),
                   ),
                 ],
+                if (!mine)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () async {
+                        final on = !Store.i.blocked.contains(pr.uid);
+                        if (on) {
+                          final ok = await confirm(context, 'حجب ${pr.name}؟', 'لن تظهر لك فوائده بعد الآن، ويمكنك رفع الحجب من صفحته متى شئت.');
+                          if (ok != true) return;
+                        }
+                        Store.i.setBlocked(pr.uid, on);
+                        if (context.mounted) toast(context, on ? 'حُجب، ولن تظهر لك فوائده' : 'رُفع الحجب');
+                        setState(() {});
+                      },
+                      icon: Icon(Store.i.blocked.contains(pr.uid) ? Icons.visibility_rounded : Icons.block_rounded, size: 18),
+                      label: Text(Store.i.blocked.contains(pr.uid) ? 'رفع الحجب' : 'حجب هذا القارئ'),
+                    ),
+                  ),
                 if (c.isDev && !mine) ...[
                   const SizedBox(height: 8),
                   Row(children: [
@@ -784,6 +838,9 @@ class _SignInPanelState extends State<SignInPanel> {
         ),
       ],
       const SizedBox(height: 18),
+      Text('بالدخول تتعهّد ألا تنشر إلا ما في كتب أهل العلم بمصدره. ولا يُقبل في «فوائد القرّاء» كلام مسيء أو خارج عن الكتب: يُحذف، ويُوقف صاحبه عن النشر. ولكل قارئ أن يبلّغ عن أي فائدة، وأن يحجب من شاء.',
+          textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, color: C.muted(context))),
+      const SizedBox(height: 8),
       Text('لا يُطلب منك شيء غير الدخول، ويمكنك تغيير اسمك الظاهر بعده.',
           textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, height: 1.7, color: C.muted(context))),
     ]);
@@ -811,6 +868,10 @@ class AccountButtons extends StatelessWidget {
         row(Icons.mail_rounded, Tone.teal, c.isDev ? 'رسائل القرّاء' : 'راسل المطوّر', c.isDev ? 'ما وصلك منهم، وردّك عليه' : 'ثلاث رسائل في اليوم', () {
           Navigator.push(context, MaterialPageRoute(builder: (_) => const MessagesScreen()));
         }),
+        if (c.isDev)
+          row(Icons.flag_rounded, Tone.brick, 'البلاغات', 'ما أبلغ عنه القرّاء من الفوائد', () {
+            Navigator.push(context, MaterialPageRoute(builder: (_) => const ReportsScreen()));
+          }),
         SwitchListTile(
           secondary: const ToneIcon(Icons.campaign_rounded, Tone.gold, size: 38),
           title: const Text('انشر اقتباساتي', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -997,5 +1058,80 @@ class _MessagesScreenState extends State<MessagesScreen> {
     final ok = await Cloud.i.reply(m, text);
     if (mounted) toast(context, ok ? 'أُرسل الردّ' : 'تعذّر');
     _load();
+  }
+}
+
+
+/// The developer's list of reports: the saying, who reported it and why; delete it or dismiss the report.
+class ReportsScreen extends StatefulWidget {
+  const ReportsScreen({super.key});
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  List<Doc>? list;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final got = await Cloud.i.reports();
+    if (mounted) setState(() => list = got);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('البلاغات')),
+      body: list == null
+          ? const Center(child: CircularProgressIndicator())
+          : list!.isEmpty
+              ? const EmptyNote(Icons.flag_outlined, 'لا بلاغات.')
+              : RefreshIndicator(
+                  onRefresh: _load,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                    itemCount: list!.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final r = list![i];
+                      return SoftCard(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('${r['reason']}', style: TextStyle(fontWeight: FontWeight.w800, color: C.accent(context))),
+                          const SizedBox(height: 4),
+                          Text(quoted('${r['text']}'), maxLines: 6, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: bookFont, fontSize: 16, height: 1.8, color: C.ink(context))),
+                          const SizedBox(height: 6),
+                          Text('نشرها: ${r['authorName']} · أبلغ: ${r['name']}', style: TextStyle(fontSize: 12.5, color: C.muted(context))),
+                          Row(children: [
+                            TextButton.icon(
+                              onPressed: () async {
+                                await Cloud.i.deletePostId('${r['post']}');
+                                await Cloud.i.closeReport('${r['id']}');
+                                if (context.mounted) toast(context, 'حُذفت الفائدة');
+                                _load();
+                              },
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              label: const Text('احذف الفائدة'),
+                            ),
+                            TextButton(onPressed: () => openProfile(context, '${r['author']}'), child: const Text('صفحة الناشر')),
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () async {
+                                await Cloud.i.closeReport('${r['id']}');
+                                _load();
+                              },
+                              child: const Text('تجاهل'),
+                            ),
+                          ]),
+                        ]),
+                      );
+                    },
+                  ),
+                ),
+    );
   }
 }

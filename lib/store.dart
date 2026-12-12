@@ -107,6 +107,7 @@ class Store extends ChangeNotifier {
   final List<int> openBooks = [];
   /// The reader's selection bar: the buttons hidden, and the order of the rest (by their names).
   final Set<String> hiddenTools = {};
+  final Set<String> blocked = {}; // readers whose sayings he chose not to see
   final List<String> toolOrder = [];
   /// Plans to finish a book: book → [start (ms), days].
   final Map<int, List<int>> plans = {};
@@ -168,6 +169,7 @@ class Store extends ChangeNotifier {
       searches.addAll(p.getStringList('searches') ?? const []);
       openBooks.addAll((p.getStringList('openBooks') ?? const []).map(int.parse));
       hiddenTools.addAll(p.getStringList('hiddenTools') ?? const []);
+      blocked.addAll(p.getStringList('blocked') ?? const []);
       toolOrder.addAll(p.getStringList('toolOrder') ?? const []);
       (jsonDecode(p.getString('plans') ?? '{}') as Map<String, dynamic>).forEach((k, v) => plans[int.parse(k)] = (v as List).map((e) => (e as num).toInt()).toList());
       (jsonDecode(p.getString('notebooks') ?? '{}') as Map<String, dynamic>).forEach((k, v) => notebooks[k] = (v as List).map((e) => Map<String, dynamic>.from(e as Map)).toList());
@@ -233,6 +235,7 @@ class Store extends ChangeNotifier {
     p.setStringList('searches', searches);
     p.setStringList('openBooks', [for (final b in openBooks) '$b']);
     p.setStringList('hiddenTools', hiddenTools.toList());
+    p.setStringList('blocked', blocked.toList());
     p.setStringList('toolOrder', toolOrder);
     p.setString('plans', jsonEncode(plans.map((k, v) => MapEntry('$k', v))));
     p.setString('notebooks', jsonEncode(notebooks));
@@ -245,6 +248,11 @@ class Store extends ChangeNotifier {
     p.setString('notes', jsonEncode(notes.map((e) => e.toJson()).toList()));
     p.setString('readLog', jsonEncode(readLog));
     p.setString('colors', jsonEncode([for (final c in colors) {'v': c.value, 'n': c.name}]));
+  }
+
+  void setBlocked(String uid, bool on) {
+    on ? blocked.add(uid) : blocked.remove(uid);
+    changed();
   }
 
   void changed() {
