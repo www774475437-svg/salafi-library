@@ -1,0 +1,6 @@
+[
+  ["ipad_01_home", []],
+  ["ipad_x2", [["scroll", 3000], ["scroll", 3000]]],
+  ["", [["scroll", -30000], ["wait", 1000]]],
+  ["ipad_x3_feedtap", [["tap", 512, 1300], ["wait", 4000]]]
+]

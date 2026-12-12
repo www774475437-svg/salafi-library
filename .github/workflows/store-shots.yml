@@ -21,6 +21,7 @@ jobs:
           npm i -q playwright@1 > /dev/null
           npx playwright install --with-deps chromium > /dev/null
           node shoot.mjs steps.json "$GITHUB_WORKSPACE/out"
+          [ -f steps_ipad.json ] && node shoot.mjs steps_ipad.json "$GITHUB_WORKSPACE/out" ipad || true
       - name: Keep them
         run: |
           cd out
