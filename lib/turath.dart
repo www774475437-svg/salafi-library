@@ -147,9 +147,13 @@ class Turath {
 
   /// The two stores that hold the books compressed (gzip), each a site of its own.
   static const stores = [
-    'https://www774475437-svg.github.io/makhzan1-ulama/',
-    'https://www774475437-svg.github.io/makhzan2-ulama/',
+    'https://makhzan1-ulama.pages.dev/',
+    'https://makhzan2-ulama.pages.dev/',
   ];
+  // the stores' old address; a book remembered there is read from the new one
+  static String _moved(String st) => st
+      .replaceFirst('https://www774475437-svg.github.io/makhzan1-ulama/', stores[0])
+      .replaceFirst('https://www774475437-svg.github.io/makhzan2-ulama/', stores[1]);
   static final Map<int, String> _store = {}; // book → the store that holds it
 
   /// A file of a kept book, from its store (unpacked here) or from the old place.
@@ -170,7 +174,7 @@ class Turath {
     try {
       p = await SharedPreferences.getInstance();
       hosted.addAll((jsonDecode(p.getString('hosted') ?? '[]') as List).map((e) => (e as num).toInt()));
-      (jsonDecode(p.getString('stores') ?? '{}') as Map<String, dynamic>).forEach((k, v) => _store[int.parse(k)] = '$v');
+      (jsonDecode(p.getString('stores') ?? '{}') as Map<String, dynamic>).forEach((k, v) => _store[int.parse(k)] = _moved('$v'));
       hosted.addAll(_store.keys);
     } catch (_) {}
     // the stores answer side by side; a store that is silent keeps what was known

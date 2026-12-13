@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const appBuild = int.fromEnvironment('BUILD', defaultValue: 0);
-const siteUrl = 'https://www774475437-svg.github.io/salafi-library/';
+const siteUrl = 'https://salafi-library.pages.dev/';
 const apkUrl = 'https://github.com/www774475437-svg/salafi-library/releases/latest/download/salafi-library.apk';
 const contactUrl = 'https://t.me/alhsaar4';
 const developerName = 'أبو عبد الرحمن أحمد الأثري';
