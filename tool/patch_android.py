@@ -6,7 +6,7 @@ from pathlib import Path
 manifest = Path("android/app/src/main/AndroidManifest.xml")
 m = manifest.read_text(encoding="utf-8")
 m = re.sub(r'android:label="[^"]*"', 'android:label="مكتبة العلماء"', m, count=1)
-for p in ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS"]:
+for p in ["android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED"]:
     if p not in m:
         m = m.replace("<application", f'<uses-permission android:name="{p}"/>\n    <application', 1)
 # links (Telegram, the website) open in the browser
@@ -22,6 +22,18 @@ if "ReminderReceiver" not in m:
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/faida_widget_info"/>
         </receiver>
     </application>''', 1)
+# the alerts set by the app (reading time, the saying of the day, the review) are shown by these,
+# and set again after the phone restarts
+if "ScheduledNotificationReceiver" not in m:
+    m = m.replace("</application>", """    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"/>
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
+    </application>""", 1)
 manifest.write_text(m, encoding="utf-8")
 print("Manifest patched")
 
@@ -116,6 +128,24 @@ android {''', 1)
                   'signingConfig = if (keyProps.isNotEmpty()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")', 1)
 # Firebase sign-in needs Android 6 at least
 g = g.replace("minSdk = flutter.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 23)")
+# the notifications plugin needs core library desugaring
+if "isCoreLibraryDesugaringEnabled" not in g:
+    g = re.sub(r"compileOptions\s*\{", "compileOptions {\n        isCoreLibraryDesugaringEnabled = true", g, count=1)
+    g += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n'
+# rules for the code shrinker: without them a release build drops classes the alerts reach only by
+# name, and the app stops when a reminder is saved or shown
+Path("android/app/proguard-rules.pro").write_text("""
+-keep class com.dexterous.** { *; }
+-keep class com.google.gson.** { *; }
+-keepattributes Signature
+-keepattributes *Annotation*
+-keep class * extends com.google.gson.reflect.TypeToken
+-dontwarn com.google.errorprone.annotations.**
+""", encoding="utf-8")
+if "proguard-rules.pro" not in g:
+    g = re.sub(r"(buildTypes\s*\{\s*release\s*\{)",
+               r'\1\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")', g, count=1)
+assert "proguard-rules.pro" in g, "the shrinker rules were not wired"
 kts.write_text(g, encoding="utf-8")
 print("build.gradle.kts patched")
 

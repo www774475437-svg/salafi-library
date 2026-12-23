@@ -90,7 +90,7 @@ class _BookScreenState extends State<BookScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Text('قرأتَ ${Ar.num(((Store.i.pagesRead.containsKey(b.id) ? Store.i.readShare(b.id, b.pages) : (last / b.pages).clamp(0.0, 1.0)) * 100).round())}٪', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.muted(context))),
+                  Text('قرأتَ ${Ar.num(((Store.i.pagesRead.containsKey(b.id) ? Store.i.readShare(b.id, b.pages) : (last / b.pages).clamp(0.0, 1.0)) * 100).round())}%', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: C.muted(context))),
                 ]),
               ),
             FutureBuilder<BookIndex>(
@@ -104,7 +104,7 @@ class _BookScreenState extends State<BookScreen> {
                     _Action(Icons.picture_as_pdf_rounded, 'النسخة المصوّرة PDF', () => openPdf(context, b, ix, last ?? 1)),
                   if (BookFiles.supported)
                     prog != null
-                        ? _Action(Icons.downloading_rounded, prog > 0 ? 'يُحمَّل ${Ar.num((prog * 100).round())}٪' : 'يبدأ التحميل…', null, progress: prog)
+                        ? _Action(Icons.downloading_rounded, prog > 0 ? 'يُحمَّل ${Ar.num((prog * 100).round())}%' : 'يبدأ التحميل…', null, progress: prog)
                         : _Action(isDown ? Icons.download_done_rounded : Icons.download_rounded, isDown ? 'محمّل بلا إنترنت' : 'حمّل للقراءة بلا إنترنت',
                             isDown ? () => _askDelete(b) : () => startDownload(context, b))
                   else
@@ -176,7 +176,7 @@ class _BookScreenState extends State<BookScreen> {
           controller: ctl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(hintText: 'من ١ إلى ${Ar.num(total)}'),
+          decoration: InputDecoration(hintText: 'من 1 إلى ${Ar.num(total)}'),
           onSubmitted: (s) => Navigator.pop(c, int.tryParse(latinDigits(s))),
         ),
         actions: [
@@ -245,7 +245,7 @@ class TocList extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             if (share != null)
-              Text('${Ar.num((share * 100).round())}٪  ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.accent(context))),
+              Text('${Ar.num((share * 100).round())}%  ', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: C.accent(context))),
             Text(index.label(h.pg), style: TextStyle(fontSize: 12.5, color: C.muted(context))),
           ]),
         ),

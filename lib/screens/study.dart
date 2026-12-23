@@ -70,19 +70,10 @@ class PlansScreen extends StatelessWidget {
   Future<void> _add(BuildContext context) async {
     final b = await pickBook(context);
     if (b == null || !context.mounted) return;
-    final days = await showDialog<int>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text('في كم يومًا تختم «${b.shortName}»؟'),
-        children: [
-          for (final d in const [7, 14, 30, 60, 90, 180])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, d),
-              child: Text('${Ar.num(d)} يومًا · نحو ${Ar.pages((b.pages / d).ceil())} في اليوم'),
-            ),
-        ],
-      ),
-    );
+    toast(context, 'في كم يومًا تختم «${b.shortName}»؟');
+    final days = await showGlassMenuFrom<int>(context, [
+      for (final d in const [7, 14, 30, 60, 90, 180]) MenuItem(d, '${Ar.num(d)} يومًا · نحو ${Ar.pages((b.pages / d).ceil())} في اليوم'),
+    ]);
     if (days != null) Store.i.setPlan(b.id, days);
   }
 
@@ -458,16 +449,11 @@ class _MemorizeScreenState extends State<MemorizeScreen> {
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
-          child: SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, label: Text('أول السطر')),
-              ButtonSegment(value: 1, label: Text('كلمة وكلمة')),
-              ButtonSegment(value: 2, label: Text('الكل مخفي')),
-            ],
-            selected: {mode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => setState(() {
-              mode = s.first;
+          child: LensTabs(
+            items: const ['أول السطر', 'كلمة وكلمة', 'الكل مخفي'],
+            selected: mode,
+            onChanged: (i) => setState(() {
+              mode = i;
               shown.clear();
             }),
           ),

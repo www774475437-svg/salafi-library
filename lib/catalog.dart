@@ -36,6 +36,10 @@ class Scholar {
   Scholar(this.key, this.name, this.short, this.honorific, this.death, this.authorId, {this.collection = false});
 
   String get deathText => collection ? '' : death == null ? 'حفظه الله' : 'ت ${death!} هـ';
+
+  /// 0 the early imams, 1 the imams of the da'wa and those after them, 2 the scholars of this age.
+  int get era => death == null || death! >= 1400 ? 2 : (death! >= 1100 ? 1 : 0);
+  static const eras = ['الأئمة المتقدمون', 'أئمة الدعوة ومن بعدهم', 'علماء العصر'];
 }
 
 class Catalog {
@@ -62,6 +66,17 @@ class Catalog {
         scholars.add(sc);
       }
     } catch (_) {}
+  }
+
+  /// The website reads only the books kept in the stores: the rest are left out there,
+  /// and a scholar none of whose books is kept yet waits for the phone apps.
+  static void keepOnly(Set<int> ids) {
+    if (ids.isEmpty) return;
+    for (final s in scholars) {
+      s.books.removeWhere((b) => !ids.contains(b.id));
+    }
+    scholars.removeWhere((s) => s.books.isEmpty && s.key != 'minhaj');
+    byId.removeWhere((id, _) => !ids.contains(id));
   }
 
   /// The scholars themselves, without the sections.

@@ -1,3 +1,5 @@
+import '../notify.dart';
+import 'settings.dart' show pickClock, clockText;
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -258,22 +260,15 @@ class _BookPicker extends StatelessWidget {
 /// «وقت القراءة اليومي»: a time to be reminded to read, if the day has no reading yet.
 Future<void> setDailyReminder(BuildContext context) async {
   final cur = Store.i.dailyMinutes;
-  final picked = await showTimePicker(
-    context: context,
-    initialTime: cur >= 0 ? TimeOfDay(hour: cur ~/ 60, minute: cur % 60) : TimeOfDay.now(),
-  );
-  if (picked != null) {
-    Store.i.setDailyMinutes(picked.hour * 60 + picked.minute);
-    if (context.mounted) toast(context, 'سيذكّرك التطبيق في ${picked.format(context)} إن لم تقرأ اليوم');
-  }
+  final picked = await pickClock(context, cur >= 0 ? cur : 21 * 60, title: 'وقت القراءة اليومي');
+  if (picked == null) return;
+  Store.i.setDailyMinutes(picked);
+  if (Notify.supported && !Notify.asked) await Notify.ask();
+  if (context.mounted) toast(context, 'سيذكّرك التطبيق الساعة ${clockText(picked)} إن لم تقرأ اليوم');
 }
 
-/// The reminder time as written in Arabic digits, e.g. «٩:٣٠».
-String dailyText() {
-  final m = Store.i.dailyMinutes;
-  final mm = m % 60;
-  return '${Ar.num(m ~/ 60)}:${Ar.num(mm < 10 ? '0$mm' : '$mm')}';
-}
+/// The reminder time as the phone writes it, e.g. «9:30 م».
+String dailyText() => clockText(Store.i.dailyMinutes);
 
 /// Opens the reader on the last book read, used by reminders.
 void openLastBook(BuildContext context) {

@@ -75,10 +75,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       child: ListenableBuilder(
         listenable: Store.i,
         builder: (context, _) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 4),
-            child: Text('مكتبتي', style: TextStyle(fontFamily: bookFont, fontSize: 26, fontWeight: FontWeight.w700, color: C.ink(context))),
-          ),
+          const PageHead(title: 'مكتبتي'),
           SizedBox(
             height: 50,
             child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6), children: [

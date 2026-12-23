@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -320,22 +321,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 },
               ),
               IconButton(tooltip: 'الفهرس', icon: const Icon(Icons.format_list_bulleted_rounded), onPressed: _showToc),
-              PopupMenuButton<String>(
-                onSelected: _menu,
-                itemBuilder: (_) => [
-                  const PopupMenuItem(value: 'search', child: ListTile(leading: Icon(Icons.search_rounded), title: Text('ابحث في الكتاب'))),
-                  const PopupMenuItem(value: 'goto', child: ListTile(leading: Icon(Icons.numbers_rounded), title: Text('انتقل إلى صفحة'))),
-                  const PopupMenuItem(value: 'masail', child: ListTile(leading: Icon(Icons.hub_outlined), title: Text('المسألة عند العلماء'))),
-                  const PopupMenuItem(value: 'tabs', child: ListTile(leading: Icon(Icons.tab_rounded), title: Text('الكتب المفتوحة'))),
-                  const PopupMenuItem(value: 'pagenote', child: ListTile(leading: Icon(Icons.sticky_note_2_outlined), title: Text('ملاحظة على الصفحة'))),
-                  if (index != null && index!.pdfs.isNotEmpty)
-                    const PopupMenuItem(value: 'pdf', child: ListTile(leading: Icon(Icons.picture_as_pdf_rounded), title: Text('النسخة المصوّرة PDF'))),
-                  const PopupMenuItem(value: 'look', child: ListTile(leading: Icon(Icons.text_fields_rounded), title: Text('الخط والعرض'))),
-                  if (BookFiles.supported && !Store.i.downloaded.contains(b.id))
-                    const PopupMenuItem(value: 'download', child: ListTile(leading: Icon(Icons.download_rounded), title: Text('حمّل الكتاب'))),
-                  const PopupMenuItem(value: 'book', child: ListTile(leading: Icon(Icons.info_outline_rounded), title: Text('صفحة الكتاب'))),
-                  const PopupMenuItem(value: 'report', child: ListTile(leading: Icon(Icons.flag_outlined), title: Text('أبلغ عن خطأ'))),
-                ],
+              Builder(
+                builder: (btn) => IconButton(
+                  tooltip: 'المزيد',
+                  icon: const Icon(CupertinoIcons.ellipsis_circle),
+                  onPressed: () async {
+                    final v = await showGlassMenuFrom<String>(btn, [
+                      const MenuItem('search', 'ابحث في الكتاب', CupertinoIcons.search),
+                      const MenuItem('goto', 'انتقل إلى صفحة', CupertinoIcons.number),
+                      const MenuItem('masail', 'المسألة عند العلماء', CupertinoIcons.person_3_fill),
+                      const MenuItem('tabs', 'الكتب المفتوحة', CupertinoIcons.square_on_square),
+                      const MenuItem('pagenote', 'ملاحظة على الصفحة', CupertinoIcons.square_pencil),
+                      if (index != null && index!.pdfs.isNotEmpty) const MenuItem('pdf', 'النسخة المصوّرة PDF', CupertinoIcons.doc_richtext),
+                      const MenuItem('look', 'الخط والعرض', CupertinoIcons.textformat_size),
+                      if (BookFiles.supported && !Store.i.downloaded.contains(b.id)) const MenuItem('download', 'حمّل الكتاب', CupertinoIcons.arrow_down_circle),
+                      const MenuItem('book', 'صفحة الكتاب', CupertinoIcons.info_circle),
+                      const MenuItem('report', 'أبلغ عن خطأ', CupertinoIcons.flag),
+                    ]);
+                    if (v != null) _menu(v);
+                  },
+                ),
               ),
             ],
           ),
@@ -797,7 +802,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           controller: ctl,
           autofocus: true,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(hintText: 'من ١ إلى ${Ar.num(total)}'),
+          decoration: InputDecoration(hintText: 'من 1 إلى ${Ar.num(total)}'),
           onSubmitted: (s) => Navigator.pop(c, int.tryParse(_latin(s))),
         ),
         actions: [
@@ -1061,14 +1066,10 @@ void showReadingLook(BuildContext context) {
               const SizedBox(height: 6),
               Text('الخط', style: TextStyle(fontWeight: FontWeight.w700, color: C.ink(c))),
               const SizedBox(height: 6),
-              SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'Amiri', label: Text('أميري', style: TextStyle(fontFamily: 'Amiri', fontSize: 17))),
-                  ButtonSegment(value: 'Tajawal', label: Text('تجوّل', style: TextStyle(fontFamily: 'Tajawal', fontSize: 15))),
-                ],
-                selected: {st.readFont},
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => st.setSettings(readFont: s.first),
+              LensTabs(
+                items: const ['أميري', 'تجوّل'],
+                selected: st.readFont == 'Amiri' ? 0 : 1,
+                onChanged: (i) => st.setSettings(readFont: i == 0 ? 'Amiri' : 'Tajawal'),
               ),
               const SizedBox(height: 14),
               Text('لون الصفحة', style: TextStyle(fontWeight: FontWeight.w700, color: C.ink(c))),

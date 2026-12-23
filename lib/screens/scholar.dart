@@ -1,3 +1,5 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../bios.dart';
@@ -5,6 +7,7 @@ import '../fawaid.dart';
 import '../catalog.dart';
 import '../store.dart';
 import '../text.dart';
+import '../turath.dart';
 import '../ui.dart';
 import 'book.dart';
 
@@ -37,16 +40,17 @@ class _ScholarScreenState extends State<ScholarScreen> {
       appBar: AppBar(
         title: Text(s.short),
         actions: [
-          PopupMenuButton<int>(
-            tooltip: 'الترتيب',
-            icon: const Icon(Icons.sort_rounded),
-            initialValue: sort,
-            onSelected: (v) => setState(() => sort = v),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 0, child: Text('حسب الاسم')),
-              PopupMenuItem(value: 1, child: Text('الأكبر أولًا')),
-              PopupMenuItem(value: 2, child: Text('الأصغر أولًا')),
-            ],
+          Builder(
+            builder: (btn) => IconButton(
+              tooltip: 'الترتيب',
+              icon: const Icon(CupertinoIcons.arrow_up_arrow_down),
+              onPressed: () async {
+                final v = await showGlassMenuFrom<int>(btn, [
+                  for (final (i, name) in const ['حسب الاسم', 'الأكبر أولًا', 'الأصغر أولًا'].indexed) MenuItem(i, name, sort == i ? CupertinoIcons.checkmark_alt : null),
+                ]);
+                if (v != null) setState(() => sort = v);
+              },
+            ),
           ),
         ],
       ),
@@ -170,6 +174,78 @@ class BookTile extends StatelessWidget {
             ]),
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+
+/// The scholars the reader can open here. The website reads only the books kept in the stores,
+/// so a scholar none of whose books is there yet is left for the phone apps.
+List<Scholar> shownScholars() =>
+    kIsWeb ? Catalog.people.where((s) => s.books.isEmpty || s.books.any((b) => Turath.hosted.contains(b.id))).toList() : Catalog.people;
+
+/// All the scholars, by their age, with a search by name.
+class ScholarsScreen extends StatefulWidget {
+  const ScholarsScreen({super.key});
+  @override
+  State<ScholarsScreen> createState() => _ScholarsScreenState();
+}
+
+class _ScholarsScreenState extends State<ScholarsScreen> {
+  final _ctl = TextEditingController();
+  int era = -1; // all
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _ctl.text.trim();
+    final all = shownScholars().where((s) => q.isEmpty || s.name.contains(q) || s.short.contains(q)).toList();
+    Widget row(Scholar s) => InkWell(
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ScholarScreen(s))),
+          child: Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 12, 10),
+            child: Row(children: [
+              ScholarMark(s.short, size: 44),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: C.ink(context))),
+                  const SizedBox(height: 2),
+                  Text('${s.deathText} · ${s.books.isEmpty ? 'قريبًا' : Ar.books(s.books.length)}', style: TextStyle(fontSize: 13, color: C.muted(context))),
+                ]),
+              ),
+              Icon(CupertinoIcons.chevron_left, size: 18, color: C.muted(context)),
+            ]),
+          ),
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('العلماء')),
+      body: ListView(padding: const EdgeInsets.only(bottom: 40), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          child: SearchPill(controller: _ctl, hint: 'ابحث عن عالم', autofocus: false, onChanged: (_) => setState(() {})),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: LensTabs(
+            items: const ['الكل', 'المتقدمون', 'أئمة الدعوة', 'المعاصرون'],
+            selected: era + 1,
+            onChanged: (i) => setState(() => era = i - 1),
+          ),
+        ),
+        for (var e = 0; e < Scholar.eras.length; e++)
+          if ((era < 0 || era == e) && all.any((s) => s.era == e))
+            GroupCard(
+              title: Scholar.eras[e],
+              children: [for (final s in all.where((s) => s.era == e).toList()..sort((a, b) => (a.death ?? 9999).compareTo(b.death ?? 9999))) row(s)],
+            ),
+        if (all.isEmpty) const EmptyNote(Icons.search_off_rounded, 'لا عالم بهذا الاسم في المكتبة'),
       ]),
     );
   }

@@ -1,8 +1,10 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+
+import 'kit.dart';
+export 'kit.dart';
 
 /// Colours of «مكتبة العلماء السلفية»: warm paper, deep blue and gold.
 class C {
@@ -27,7 +29,9 @@ ThemeData buildTheme(Brightness b) {
   final dark = b == Brightness.dark;
   final accent = dark ? const Color(0xFF8FBDE8) : green;
   final bg = dark ? const Color(0xFF0C1421) : const Color(0xFFF6F3EC);
+  final card = dark ? const Color(0xFF15203A) : const Color(0xFFFFFDF8);
   final ink = dark ? const Color(0xFFEAE4D8) : const Color(0xFF1C1F1D);
+  final muted = dark ? const Color(0xFF9AA39E) : const Color(0xFF75736C);
   return ThemeData(
     brightness: b,
     useMaterial3: true,
@@ -40,17 +44,85 @@ ThemeData buildTheme(Brightness b) {
       TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
       TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
     }),
-    colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: b, surface: bg, primary: accent),
+    colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: b, surface: card, primary: accent),
+    textSelectionTheme: TextSelectionThemeData(cursorColor: accent, selectionHandleColor: accent),
+    // one round glass arrow takes every page back
+    actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (c) => const CrystalBack()),
     appBarTheme: AppBarTheme(
       backgroundColor: bg,
       surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       foregroundColor: ink,
       elevation: 0,
-      centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: uiFont, fontSize: 20, fontWeight: FontWeight.w700, color: ink),
+      centerTitle: true,
+      titleTextStyle: TextStyle(fontFamily: uiFont, fontSize: 19, fontWeight: FontWeight.w700, color: ink),
     ),
     textTheme: (dark ? Typography.material2021().white : Typography.material2021().black)
         .apply(fontFamily: uiFont, bodyColor: ink, displayColor: ink),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? Colors.white.withValues(alpha: 0.07) : Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: dark ? Colors.white10 : const Color(0x14000000))),
+      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide(color: accent, width: 1.4)),
+      hintStyle: TextStyle(color: muted.withValues(alpha: 0.8), fontWeight: FontWeight.w500),
+      labelStyle: TextStyle(color: muted),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: dark ? const Color(0xFF0C1421) : Colors.white,
+            elevation: 0,
+            minimumSize: const Size(64, 48),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(fontFamily: uiFont, fontWeight: FontWeight.w700, fontSize: 15))),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+            foregroundColor: accent,
+            minimumSize: const Size(64, 48),
+            shape: const StadiumBorder(),
+            side: BorderSide(color: accent.withValues(alpha: 0.35)),
+            textStyle: const TextStyle(fontFamily: uiFont, fontWeight: FontWeight.w700, fontSize: 15))),
+    textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+            foregroundColor: accent,
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(fontFamily: uiFont, fontWeight: FontWeight.w600, fontSize: 15))),
+    // the iPhone's own switch: a white knob on green
+    switchTheme: SwitchThemeData(
+      thumbColor: const WidgetStatePropertyAll(Colors.white),
+      thumbIcon: const WidgetStatePropertyAll(Icon(Icons.circle, color: Colors.transparent)),
+      trackColor: WidgetStateProperty.resolveWith(
+          (st) => st.contains(WidgetState.selected) ? const Color(0xFF34C759) : (dark ? Colors.white24 : const Color(0xFFE3E3E8))),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: card,
+        titleTextStyle: TextStyle(fontFamily: uiFont, fontSize: 18, fontWeight: FontWeight.w700, color: ink)),
+    bottomSheetTheme: BottomSheetThemeData(
+        surfaceTintColor: Colors.transparent,
+        backgroundColor: bg,
+        showDragHandle: false,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30)))),
+    popupMenuTheme: PopupMenuThemeData(
+        color: card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 10,
+        shadowColor: Colors.black38,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        textStyle: TextStyle(fontFamily: uiFont, fontSize: 15.5, fontWeight: FontWeight.w500, color: ink)),
+    cardTheme: CardThemeData(
+        color: card,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22), side: BorderSide(color: dark ? const Color(0xFF2A3A57) : const Color(0xB3E4DCCB)))),
+    dividerTheme: DividerThemeData(color: dark ? Colors.white10 : const Color(0x14000000), thickness: 1),
+    listTileTheme: ListTileThemeData(iconColor: accent),
+    chipTheme: ChipThemeData(shape: const StadiumBorder(), side: BorderSide(color: dark ? Colors.white12 : const Color(0x1F000000))),
     snackBarTheme: const SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
       backgroundColor: green,
@@ -59,19 +131,9 @@ ThemeData buildTheme(Brightness b) {
   );
 }
 
-void toast(BuildContext context, String text) {
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text), duration: const Duration(seconds: 2)));
-}
-
-/// Arabic-Indic digits.
+/// Numbers and their counted nouns. Digits are written 1 2 3 everywhere in the app.
 class Ar {
-  static const _d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  static String num(Object n) => n.toString().split('').map((c) {
-        final i = c.codeUnitAt(0) - 48;
-        return i >= 0 && i <= 9 ? _d[i] : c;
-      }).join();
+  static String num(Object n) => n.toString();
 
   static String books(int n) {
     if (n == 1) return 'كتاب واحد';
@@ -247,98 +309,6 @@ class Tone {
   static const plum = Color(0xFF7E3B6B);
   static const teal = Color(0xFF2C7A86);
   static const brick = Color(0xFFA4553A);
-}
-
-/// A touch presses the thing in a little, and it springs back when let go.
-class Pulse extends StatefulWidget {
-  final Widget child;
-  final double low;
-  const Pulse({super.key, required this.child, this.low = 0.95});
-  @override
-  State<Pulse> createState() => _PulseState();
-}
-
-class _PulseState extends State<Pulse> {
-  bool _down = false;
-  void _set(bool v) {
-    if (mounted && _down != v) setState(() => _down = v);
-  }
-
-  @override
-  Widget build(BuildContext context) => Listener(
-        onPointerDown: (_) => _set(true),
-        onPointerUp: (_) => _set(false),
-        onPointerCancel: (_) => _set(false),
-        child: AnimatedScale(
-          scale: _down ? widget.low : 1,
-          duration: Duration(milliseconds: _down ? 90 : 460),
-          curve: _down ? Curves.easeOut : Curves.elasticOut,
-          child: widget.child,
-        ),
-      );
-}
-
-/// Crystal: what is behind shows through, blurred, under a bright edge. The bottom bar and the round buttons.
-class Glass extends StatelessWidget {
-  final Widget child;
-  final double radius;
-  const Glass({super.key, required this.child, this.radius = 28});
-  @override
-  Widget build(BuildContext context) {
-    final dark = C.dark(context);
-    final r = BorderRadius.circular(radius);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: r,
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.35 : 0.10), blurRadius: 22, offset: const Offset(0, 8))],
-      ),
-      child: ClipRRect(
-        borderRadius: r,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: dark
-                    ? [Colors.white.withValues(alpha: 0.14), Colors.white.withValues(alpha: 0.06)]
-                    : [Colors.white.withValues(alpha: 0.84), Colors.white.withValues(alpha: 0.64)],
-              ),
-              border: Border.all(color: Colors.white.withValues(alpha: dark ? 0.16 : 0.9), width: 1.2),
-            ),
-            child: Material(type: MaterialType.transparency, child: child),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A round glass button, one size everywhere.
-class GlassCircle extends StatelessWidget {
-  final IconData icon;
-  final VoidCallback onTap;
-  final String tip;
-  const GlassCircle(this.icon, {super.key, required this.onTap, this.tip = ''});
-  @override
-  Widget build(BuildContext context) {
-    return Pulse(
-      low: 0.9,
-      child: Tooltip(
-        message: tip,
-        child: Glass(
-          radius: 23,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(width: 46, height: 46, child: Icon(icon, size: 22, color: C.ink(context))),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// A coloured round mark with a white icon and a soft light on it.

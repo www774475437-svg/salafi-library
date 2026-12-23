@@ -26,6 +26,17 @@ class Faida {
       : '▪️ قال ${scholar.short} ${scholar.honorific}:\n\n«$text،.🪶»\n\n[📓$source]';
 }
 
+/// The source of a saying with its numbers written 1 2 3, as everywhere in the app.
+String _digits(String s) {
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  final b = StringBuffer();
+  for (final ch in s.split('')) {
+    final i = ar.indexOf(ch);
+    b.write(i < 0 ? ch : '$i');
+  }
+  return b.toString();
+}
+
 class Fawaid {
   static final List<Faida> all = [];
   static final Map<String, String> credit = {}; // scholar key → who chose them
@@ -48,7 +59,7 @@ class Fawaid {
         for (final it in (m['items'] as List? ?? const [])) {
           final t = '${(it as Map)['t'] ?? ''}'.trim();
           if (t.isEmpty || !seen.add(t)) continue; // no repeats
-          all.add(Faida(s, t, '${it['s'] ?? ''}'.trim(), it['raw'] == true, by,
+          all.add(Faida(s, t, _digits('${it['s'] ?? ''}'.trim()), it['raw'] == true, by,
               book: (it['b'] as num?)?.toInt() ?? 0,
               pg: (it['p'] as num?)?.toInt() ?? 0,
               was: '${it['was'] ?? ''}',

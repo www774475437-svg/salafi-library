@@ -185,15 +185,11 @@ class _SearchScreenState extends State<SearchScreen> {
         if (BookFiles.supported)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
-            child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, icon: Icon(Icons.public_rounded), label: Text('في «تراث»')),
-                ButtonSegment(value: true, icon: Icon(Icons.download_done_rounded), label: Text('في كتبي المحمّلة')),
-              ],
-              selected: {_offline},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) {
-                setState(() => _offline = s.first);
+            child: LensTabs(
+              items: const ['في كل المكتبة', 'في كتبي المحمّلة'],
+              selected: _offline ? 1 : 0,
+              onChanged: (i) {
+                setState(() => _offline = i == 1);
                 if (_ctl.text.trim().length >= 2) _run();
               },
             ),

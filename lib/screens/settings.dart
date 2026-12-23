@@ -1,13 +1,15 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show Uint8List, kIsWeb;
+import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoDatePicker, CupertinoDatePickerMode, CupertinoTheme, CupertinoThemeData, CupertinoTextThemeData;
+import 'package:flutter/foundation.dart' show Uint8List, kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../catalog.dart';
 import '../cloud.dart';
+import '../notify.dart';
 import '../store.dart';
 import '../ui.dart';
 import '../update.dart';
@@ -15,168 +17,258 @@ import 'colors.dart';
 import '../files/files.dart';
 import 'fawaid.dart' show PendingFawaidScreen;
 import 'more.dart';
-import 'extras.dart' show setDailyReminder, dailyText;
-import 'readers.dart' show MyPage;
+import 'readers.dart' show MyPage, confirm;
 import 'reader.dart' show showReadingLook;
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  static bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       bottom: false,
       child: ListenableBuilder(
-        listenable: Listenable.merge([Store.i, Cloud.i]),
+        listenable: Listenable.merge([Store.i, Cloud.i, Notify.i]),
         builder: (context, _) {
           final st = Store.i;
           final c = Cloud.i;
           void go(Widget w) => Navigator.push(context, MaterialPageRoute(builder: (_) => w));
           void part(String title, List<Widget> Function(BuildContext) rows) => go(_Part(title: title, rows: rows));
-          final theme = ['كالجوال', 'نهاري', 'ليلي'][st.themeMode.clamp(0, 2)];
-          return ListView(padding: const EdgeInsets.fromLTRB(0, 18, 0, 120), children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 6),
-              child: Text('الإعدادات', style: TextStyle(fontFamily: bookFont, fontSize: 27, fontWeight: FontWeight.w700, color: C.ink(context))),
-            ),
+          return ListView(padding: const EdgeInsets.only(bottom: 130), children: [
+            const PageHead(title: 'الإعدادات'),
             // the account first: his page, his name and his number
-            _Card(children: [
-              _Tile(
-                icon: c.signedIn ? Icons.person_rounded : Icons.login_rounded,
-                tone: Tone.blue,
-                title: c.signedIn ? (c.me?.name ?? 'صفحتي') : 'ادخل بحسابك',
-                sub: c.signedIn
-                    ? (c.me == null ? 'صفحتك في «فوائد القرّاء»' : 'الرقم الشخصي ${Ar.num(int.tryParse(c.me!.pid) ?? 0)}')
-                    : 'بحساب جوجل${Cloud.onApple ? ' أو Apple' : ''}، لتنشر فوائدك وتتابع القرّاء',
-                onTap: () => go(const _MyPageScreen()),
-              ),
-            ]),
-            _Card(title: 'القراءة', children: [
-              _Tile(icon: Icons.palette_rounded, tone: Tone.plum, title: 'المظهر', sub: '$theme · الخط ${Ar.num(st.fontSize.round())}', onTap: () => part('المظهر', _look)),
-              _Tile(
-                icon: Icons.chrome_reader_mode_rounded,
-                tone: Tone.blue,
-                title: 'صفحة القراءة',
-                sub: st.hideFoot ? 'الحواشي مخفية · أزرار التحديد' : 'الحواشي · أزرار التحديد · الشاشة',
-                onTap: () => part('صفحة القراءة', _reading),
-              ),
-              if (!kIsWeb)
-                _Tile(
-                  icon: Icons.notifications_active_rounded,
-                  tone: Tone.brick,
-                  title: 'التنبيهات',
-                  sub: 'وقت القراءة اليومي ومواعيد المراجعة',
-                  onTap: () => part('التنبيهات', _alerts),
+            _AccountCard(onOpen: () => go(const _MyPageScreen())),
+            GroupCard(title: 'المظهر', children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                child: LensTabs(
+                  items: const ['حسب الجهاز', 'فاتح', 'ليلي'],
+                  selected: st.themeMode.clamp(0, 2),
+                  onChanged: (i) => st.setSettings(themeMode: i),
                 ),
+              ),
+              GroupTile(
+                icon: CupertinoIcons.textformat_size, color: Tint.blue,
+                title: 'الخط ولون الصفحة',
+                subtitle: 'حجم الخط ${Ar.num(st.fontSize.round())} · ${st.readFont == 'Amiri' ? 'أميري' : 'تجوّل'}',
+                onTap: () => showReadingLook(context),
+              ),
+              GroupTile(
+                icon: CupertinoIcons.pencil_outline, color: Tint.yellow,
+                title: 'ألوان التظليل وأسماؤها',
+                subtitle: [for (final c in st.colors) c.name].join('، '),
+                onTap: () => showColorsSheet(context),
+              ),
+              GroupTile(
+                icon: CupertinoIcons.textformat_abc, color: Tint.indigo,
+                title: 'إظهار التشكيل في الكتب',
+                trailing: Switch(value: st.tashkeel, onChanged: (v) => st.setSettings(tashkeel: v)),
+              ),
             ]),
-            _Card(title: 'بياناتي', children: [
-              _Tile(icon: Icons.cloud_upload_rounded, tone: Tone.gold, title: 'النسخ الاحتياطي', sub: 'احفظ مظلّلاتك واقتباساتك وأرجعها', onTap: () => part('النسخ الاحتياطي', _backup)),
+            if (Notify.supported) ..._alerts(context),
+            GroupCard(title: 'القراءة', children: [
+              GroupTile(
+                icon: CupertinoIcons.text_alignright, color: Tint.grey,
+                title: 'إخفاء الحواشي',
+                subtitle: 'يظهر المتن وحده',
+                trailing: Switch(value: st.hideFoot, onChanged: (v) => st.setSettings(hideFoot: v)),
+              ),
+              GroupTile(
+                icon: CupertinoIcons.slider_horizontal_3, color: Tint.navy,
+                title: 'أزرار شريط التحديد',
+                subtitle: 'اختر ما يظهر منها ورتّبها بالسحب',
+                onTap: () => go(const ToolsScreen()),
+              ),
+              if (_android) ...[
+                GroupTile(
+                  icon: CupertinoIcons.sun_max_fill, color: Tint.orange,
+                  title: 'الشاشة لا تنطفئ أثناء القراءة',
+                  trailing: Switch(value: st.keepOn, onChanged: (v) => st.setSettings(keepOn: v)),
+                ),
+                Builder(
+                  builder: (rowCtx) => GroupTile(
+                    icon: CupertinoIcons.moon_fill, color: Tint.indigo,
+                    title: 'مؤقت إطفاء الشاشة',
+                    subtitle: st.sleepMinutes == 0 ? 'معطّل' : 'بعد ${Ar.num(st.sleepMinutes)} دقيقة من بدء القراءة',
+                    onTap: () async {
+                      final m = await showGlassMenuFrom<int>(rowCtx, [
+                        for (final m in const [0, 15, 30, 60]) MenuItem(m, m == 0 ? 'معطّل' : '${Ar.num(m)} دقيقة', st.sleepMinutes == m ? CupertinoIcons.checkmark_alt : null),
+                      ]);
+                      if (m != null) st.setSettings(sleepMinutes: m);
+                    },
+                  ),
+                ),
+                GroupTile(
+                  icon: CupertinoIcons.speaker_2_fill, color: Tint.pink,
+                  title: 'تقليب الصفحات بزرّي الصوت',
+                  subtitle: 'الأسفل للتالية، والأعلى للسابقة',
+                  trailing: Switch(value: st.volKeys, onChanged: (v) => st.setSettings(volKeys: v)),
+                ),
+              ],
+            ]),
+            GroupCard(title: 'مكتبتي', children: [
+              GroupTile(
+                icon: CupertinoIcons.cloud_upload_fill, color: Tint.cyan,
+                title: 'النسخ الاحتياطي',
+                subtitle: 'احفظ مظلّلاتك واقتباساتك وأرجعها',
+                onTap: () => part('النسخ الاحتياطي', _backup),
+              ),
               if (BookFiles.supported)
-                _Tile(
-                  icon: Icons.sd_storage_rounded,
-                  tone: Tone.teal,
+                GroupTile(
+                  icon: CupertinoIcons.arrow_down_circle_fill, color: Tint.green,
                   title: 'الكتب المحمّلة',
-                  sub: '${Ar.books(st.downloaded.length)} على الجوال',
+                  subtitle: '${Ar.books(st.downloaded.length)} على الجوال',
                   onTap: () => go(const StorageScreen()),
                 ),
+              if (c.signedIn)
+                GroupTile(
+                  icon: CupertinoIcons.quote_bubble_fill, color: Tint.navy,
+                  title: 'انشر اقتباساتي',
+                  subtitle: 'ما تقتبسه وتختار له موضوعًا يُنشر في «فوائد القرّاء»',
+                  trailing: Switch(value: st.publishQuotes, onChanged: (v) => st.setSettings(publishQuotes: v)),
+                ),
             ]),
-            _Card(title: 'عام', children: [
-              _Tile(
-                icon: Icons.info_rounded,
-                tone: Tone.blue,
+            GroupCard(title: 'التطبيق', children: [
+              GroupTile(icon: CupertinoIcons.square_arrow_up_fill, color: Tint.blue, title: 'شارك التطبيق', subtitle: 'الدالّ على الخير كفاعله', onTap: shareApp),
+              GroupTile(icon: CupertinoIcons.hand_thumbsup_fill, color: Tint.yellow, title: 'قيّم التطبيق', subtitle: 'تقييمك يوصل المكتبة إلى غيرك', onTap: () => rateApp(context)),
+              // hidden door: a long press opens the developer's review page
+              GroupTile(
+                icon: CupertinoIcons.paperplane_fill,
+                color: Tint.cyan,
+                title: 'تواصل مع المطوّر',
+                subtitle: developerName,
+                onTap: () => openLink(contactUrl),
+                onLongPress: () => go(const PendingFawaidScreen()),
+              ),
+              if (kIsWeb)
+                GroupTile(icon: CupertinoIcons.device_phone_portrait, color: Tint.green, title: 'تطبيق أندرويد', subtitle: 'للقراءة والبحث بلا إنترنت', onTap: () => openLink(apkUrl))
+              else
+                GroupTile(icon: CupertinoIcons.globe, color: Tint.indigo, title: 'موقع المكتبة', subtitle: 'افتح المكتبة في المتصفح', onTap: () => openLink(siteUrl)),
+              GroupTile(icon: CupertinoIcons.lock_shield_fill, color: Tint.grey, title: 'سياسة الخصوصية', onTap: () => openLink('${siteUrl}privacy.html')),
+              GroupTile(icon: CupertinoIcons.book_fill, color: Tint.brown, title: 'مصدر النصوص', subtitle: 'مكتبة «تراث»', onTap: () => openLink('https://app.turath.io')),
+              GroupTile(
+                icon: CupertinoIcons.info_circle_fill, color: Tint.navy,
                 title: 'عن التطبيق',
-                sub: 'نسخة ${Ar.num(appBuild)} · ${Ar.books(Catalog.totalBooks)}',
+                subtitle: Ar.books(Catalog.totalBooks),
                 onTap: () => go(const AboutScreen()),
               ),
-              _Tile(icon: Icons.ios_share_rounded, tone: Tone.green, title: 'شارك التطبيق', sub: 'الدالّ على الخير كفاعله', onTap: shareApp),
-              _Tile(icon: Icons.star_rounded, tone: Tone.gold, title: 'قيّم التطبيق', sub: 'تقييمك يوصل المكتبة إلى غيرك', onTap: () => rateApp(context)),
-              _Tile(icon: Icons.send_rounded, tone: Tone.teal, title: 'تواصل مع المطوّر', sub: developerName, onTap: () => openLink(contactUrl),
-                  // hidden door: a long press opens the developer's review page
-                  onLongPress: () => go(const PendingFawaidScreen())),
-              if (kIsWeb)
-                _Tile(icon: Icons.android_rounded, tone: Tone.green, title: 'تطبيق أندرويد', sub: 'للقراءة والبحث بلا إنترنت', onTap: () => openLink(apkUrl))
-              else
-                _Tile(icon: Icons.public_rounded, tone: Tone.plum, title: 'موقع المكتبة', sub: 'افتح المكتبة في المتصفح', onTap: () => openLink(siteUrl)),
-              _Tile(icon: Icons.library_books_rounded, tone: Tone.brick, title: 'مصدر النصوص', sub: 'مكتبة «تراث»', onTap: () => openLink('https://app.turath.io')),
             ]),
+            if (c.signedIn)
+              GroupCard(children: [
+                GroupTile(
+                  icon: CupertinoIcons.square_arrow_right, color: Tint.grey,
+                  title: 'الخروج من الحساب',
+                  subtitle: c.user?.email ?? '',
+                  onTap: () async {
+                    final ok = await confirm(context, 'الخروج من الحساب؟', 'تبقى اقتباساتك ومظلّلاتك على جوالك.');
+                    if (ok == true) await c.signOut();
+                  },
+                ),
+                GroupTile(
+                  icon: CupertinoIcons.trash_fill,
+                  color: kRed,
+                  titleColor: const Color(0xFFFF3B30),
+                  title: 'احذف حسابي',
+                  subtitle: 'يُحذف حسابك وما نشرته، وتبقى مكتبتك على جوالك',
+                  onTap: () => go(const _MyPageScreen()),
+                ),
+              ]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
+              child: Text(
+                'مكتبة العلماء السلفية${appBuild > 0 ? ' · نسخة ${Ar.num(appBuild)}' : ''}',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: C.muted(context)),
+              ),
+            ),
           ]);
         },
       ),
     );
   }
 
-  List<Widget> _look(BuildContext context) {
-    final st = Store.i;
-    return [
-      _Card(title: 'لون التطبيق', children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 0, icon: Icon(Icons.brightness_auto_rounded), label: Text('كالجوال')),
-              ButtonSegment(value: 1, icon: Icon(Icons.light_mode_rounded), label: Text('نهاري')),
-              ButtonSegment(value: 2, icon: Icon(Icons.dark_mode_rounded), label: Text('ليلي')),
-            ],
-            selected: {st.themeMode},
-            showSelectedIcon: false,
-            onSelectionChanged: (s) => st.setSettings(themeMode: s.first),
-          ),
-        ),
-      ]),
-      _Card(title: 'الكتاب', children: [
-        _Tile(icon: Icons.text_fields_rounded, tone: Tone.blue, title: 'الخط ولون الصفحة', sub: 'حجم الخط ${Ar.num(st.fontSize.round())} · ${st.readFont == 'Amiri' ? 'أميري' : 'تجوّل'}', onTap: () => showReadingLook(context)),
-        _Tile(icon: Icons.border_color_rounded, tone: Tone.gold, title: 'ألوان التظليل وأسماؤها', sub: [for (final c in st.colors) c.name].join('، '), onTap: () => showColorsSheet(context)),
-        _Switch(icon: Icons.font_download_rounded, tone: Tone.plum, title: 'إظهار التشكيل في الكتب', value: st.tashkeel, onChanged: (v) => st.setSettings(tashkeel: v)),
-      ]),
-    ];
-  }
-
-  List<Widget> _reading(BuildContext context) {
-    final st = Store.i;
-    return [
-      _Card(title: 'النص', children: [
-        _Switch(icon: Icons.notes_rounded, tone: Tone.blue, title: 'إخفاء الحواشي', sub: 'يظهر المتن وحده', value: st.hideFoot, onChanged: (v) => st.setSettings(hideFoot: v)),
-        _Tile(
-          icon: Icons.tune_rounded,
-          tone: Tone.teal,
-          title: 'أزرار شريط التحديد',
-          sub: 'اختر ما يظهر منها ورتّبها بالسحب',
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ToolsScreen())),
-        ),
-      ]),
-      if (!kIsWeb)
-        _Card(title: 'الجوال', children: [
-          _Switch(icon: Icons.light_mode_rounded, tone: Tone.gold, title: 'الشاشة لا تنطفئ أثناء القراءة', value: st.keepOn, onChanged: (v) => st.setSettings(keepOn: v)),
-          _Tile(
-            icon: Icons.bedtime_rounded,
-            tone: Tone.plum,
-            title: 'مؤقت إطفاء الشاشة',
-            sub: st.sleepMinutes == 0 ? 'معطّل' : 'بعد ${Ar.num(st.sleepMinutes)} دقيقة من بدء القراءة',
-            onTap: () => _pickSleep(context),
-          ),
-          _Switch(icon: Icons.volume_up_rounded, tone: Tone.green, title: 'تقليب الصفحات بزرّي الصوت', sub: 'الأسفل للتالية، والأعلى للسابقة', value: st.volKeys, onChanged: (v) => st.setSettings(volKeys: v)),
-        ]),
-    ];
-  }
-
+  /// The alerts, each with its own switch; the phone is asked once, when the first is turned on.
   List<Widget> _alerts(BuildContext context) {
     final st = Store.i;
+    Future<bool> allow() async {
+      if (Notify.i.allowed && Notify.asked) return true;
+      final ok = await Notify.ask();
+      if (!ok && context.mounted) toast(context, 'الإشعارات مغلقة لهذا التطبيق في إعدادات الجوال', bad: true);
+      return ok;
+    }
+
     return [
-      _Card(children: [
-        _Tile(
-          icon: Icons.alarm_rounded,
-          tone: Tone.blue,
-          title: 'وقت القراءة اليومي',
-          sub: st.dailyMinutes >= 0 ? dailyText() : 'لم يُحدَّد',
-          onTap: () => setDailyReminder(context),
+      GroupCard(title: 'الإشعارات', children: [
+        if (!Notify.i.allowed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+            child: Row(children: [
+              Icon(CupertinoIcons.bell_slash_fill, size: 20, color: C.muted(context)),
+              const SizedBox(width: 10),
+              Expanded(child: Text('الإشعارات مغلقة لهذا التطبيق. افتحها من إعدادات الجوال لتصلك.', style: TextStyle(fontSize: 13.5, height: 1.6, color: C.muted(context)))),
+            ]),
+          ),
+        GroupTile(
+          icon: CupertinoIcons.lightbulb_fill, color: Tint.yellow,
+          title: 'فائدة اليوم',
+          subtitle: 'قول من أقوال العلماء كل يوم، الساعة ${clockText(st.faidaMinutes)}',
+          trailing: Switch(
+            value: st.faidaNotify && Notify.i.allowed,
+            onChanged: (v) async {
+              if (v && !await allow()) return;
+              st.setSettings(faidaNotify: v);
+            },
+          ),
+          onTap: () async {
+            final m = await pickClock(context, st.faidaMinutes, title: 'وقت فائدة اليوم');
+            if (m != null) st.setSettings(faidaMinutes: m);
+          },
         ),
-        _Switch(
-          icon: Icons.autorenew_rounded,
-          tone: Tone.gold,
-          title: 'تنبيه بموعد المراجعة',
-          sub: 'حين يحين موعد ما حفظتَه في «احفظ وراجِع»',
-          value: st.reviewNotify,
-          onChanged: (v) => st.setSettings(reviewNotify: v),
+        GroupTile(
+          icon: CupertinoIcons.alarm_fill, color: Tint.orange,
+          title: 'وقت القراءة اليومي',
+          subtitle: st.dailyMinutes >= 0 ? 'يذكّرك الساعة ${clockText(st.dailyMinutes)} إن لم تقرأ' : 'اختر وقتًا يذكّرك فيه التطبيق',
+          trailing: Switch(
+            value: st.dailyMinutes >= 0 && Notify.i.allowed,
+            onChanged: (v) async {
+              if (!v) return st.setDailyMinutes(-1);
+              if (!await allow() || !context.mounted) return;
+              final m = await pickClock(context, 21 * 60, title: 'وقت القراءة اليومي');
+              if (m != null) st.setDailyMinutes(m);
+            },
+          ),
+          onTap: () async {
+            final m = await pickClock(context, st.dailyMinutes >= 0 ? st.dailyMinutes : 21 * 60, title: 'وقت القراءة اليومي');
+            if (m == null) return;
+            await allow();
+            st.setDailyMinutes(m);
+          },
+        ),
+        GroupTile(
+          icon: CupertinoIcons.arrow_2_circlepath, color: Tint.green,
+          title: 'موعد المراجعة',
+          subtitle: 'حين يحين موعد ما حفظتَه في «احفظ وراجِع»',
+          trailing: Switch(
+            value: st.reviewNotify && Notify.i.allowed,
+            onChanged: (v) async {
+              if (v && !await allow()) return;
+              st.setSettings(reviewNotify: v);
+            },
+          ),
+        ),
+        GroupTile(
+          icon: CupertinoIcons.book_fill, color: Tint.indigo,
+          title: 'تذكير العودة',
+          subtitle: 'كلمة بعد ثلاثة أيام بلا قراءة',
+          trailing: Switch(
+            value: st.backNotify && Notify.i.allowed,
+            onChanged: (v) async {
+              if (v && !await allow()) return;
+              st.setSettings(backNotify: v);
+            },
+          ),
         ),
       ]),
     ];
@@ -185,32 +277,30 @@ class SettingsScreen extends StatelessWidget {
   List<Widget> _backup(BuildContext context) {
     final st = Store.i;
     return [
-      _Card(title: 'ملف', children: [
-        _Tile(icon: Icons.save_alt_rounded, tone: Tone.blue, title: 'احفظ نسخة كملف', sub: 'في التنزيلات أو الملفات، أو أرسلها لنفسك', onTap: () => _saveFile(context)),
-        _Tile(icon: Icons.restore_rounded, tone: Tone.green, title: 'استعادة من ملف', sub: 'اختر ملف النسخة، فيُضاف كل ما فيه', onTap: () => _restoreFile(context)),
+      GroupCard(title: 'ملف', children: [
+        GroupTile(icon: CupertinoIcons.arrow_down_doc_fill, color: Tint.blue, title: 'احفظ نسخة كملف', subtitle: 'في التنزيلات أو الملفات، أو أرسلها لنفسك', onTap: () => _saveFile(context)),
+        GroupTile(icon: CupertinoIcons.arrow_counterclockwise_circle_fill, color: Tint.green, title: 'استعادة من ملف', subtitle: 'اختر ملف النسخة، فيُضاف كل ما فيه', onTap: () => _restoreFile(context)),
       ]),
-      _Card(title: 'نص', children: [
-        _Tile(
-          icon: Icons.copy_all_rounded,
-          tone: Tone.gold,
+      GroupCard(title: 'نص', children: [
+        GroupTile(
+          icon: CupertinoIcons.doc_on_doc_fill, color: Tint.orange,
           title: 'انسخ مكتبتي نصًّا',
-          sub: 'الصقه في ملاحظة أو رسالة لنفسك',
+          subtitle: 'الصقه في ملاحظة أو رسالة لنفسك',
           onTap: () {
             Clipboard.setData(ClipboardData(text: st.backup()));
             toast(context, 'نُسخت مكتبتك، الصقها في ملاحظة أو رسالة لنفسك');
           },
         ),
-        _Tile(icon: Icons.content_paste_go_rounded, tone: Tone.teal, title: 'أرجع نسخة من نص', sub: 'الصق النص الذي نسخته من قبل', onTap: () => _restore(context)),
+        GroupTile(icon: CupertinoIcons.doc_on_clipboard_fill, color: Tint.mint, title: 'أرجع نسخة من نص', subtitle: 'الصق النص الذي نسخته من قبل', onTap: () => _restore(context)),
       ]),
-      _Card(title: 'مشاركة', children: [
-        _Tile(
-          icon: Icons.ios_share_rounded,
-          tone: Tone.plum,
+      GroupCard(title: 'مشاركة', children: [
+        GroupTile(
+          icon: CupertinoIcons.square_arrow_up_fill, color: Tint.blue,
           title: 'شارك مظلّلاتي وملاحظاتي',
-          sub: 'نص مرتّب بالمصادر، ترسله أو تطبعه',
+          subtitle: 'نص مرتّب بالمصادر، ترسله أو تطبعه',
           onTap: () {
             if (st.highlights.isEmpty && st.quotes.isEmpty && st.notes.isEmpty) {
-              toast(context, 'ليس في مكتبتك شيء بعد');
+              toast(context, 'ليس في مكتبتك شيء بعد', bad: true);
               return;
             }
             Share.share(st.exportText((id) => Catalog.byId[id]?.shortName ?? 'كتاب'));
@@ -218,23 +308,6 @@ class SettingsScreen extends StatelessWidget {
         ),
       ]),
     ];
-  }
-
-  Future<void> _pickSleep(BuildContext context) async {
-    final picked = await showDialog<int>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('مؤقت إطفاء الشاشة'),
-        children: [
-          for (final m in const [0, 15, 30, 60])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(c, m),
-              child: Text(m == 0 ? 'معطّل' : '${Ar.num(m)} دقيقة'),
-            ),
-        ],
-      ),
-    );
-    if (picked != null) Store.i.setSettings(sleepMinutes: picked);
   }
 
   /// Saves everything personal as a JSON file, and opens the share sheet so it can be saved to Downloads.
@@ -353,90 +426,100 @@ class _MyPageScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('صفحتي')), body: const MyPage());
 }
 
-/// A titled white card holding rows, with a thin line between them.
-class _Card extends StatelessWidget {
-  final String? title;
-  final List<Widget> children;
-  const _Card({this.title, required this.children});
+/// The reader's own card at the top of the settings: his name and number, or the way in.
+class _AccountCard extends StatelessWidget {
+  final VoidCallback onOpen;
+  const _AccountCard({required this.onOpen});
   @override
   Widget build(BuildContext context) {
-    final rows = <Widget>[];
-    for (var i = 0; i < children.length; i++) {
-      rows.add(children[i]);
-      if (i < children.length - 1) rows.add(Divider(height: 1, thickness: 0.6, indent: 68, endIndent: 16, color: C.line(context)));
-    }
+    final c = Cloud.i;
+    final name = c.me?.name ?? '';
+    final pid = c.me == null ? 0 : (int.tryParse(c.me!.pid) ?? 0);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (title != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
-            child: Text(title!, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: C.muted(context))),
-          ),
-        Container(
+      child: Pulse(
+        low: 0.98,
+        child: Container(
           decoration: BoxDecoration(
             color: C.card(context),
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(color: C.line(context).withValues(alpha: 0.7)),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: C.dark(context) ? 0.18 : 0.04), blurRadius: 14, offset: const Offset(0, 4))],
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: C.dark(context) ? null : const [BoxShadow(color: Color(0x0F000000), blurRadius: 16, offset: Offset(0, 5))],
           ),
           clipBehavior: Clip.antiAlias,
-          child: Material(type: MaterialType.transparency, child: Column(children: rows)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
+                child: Row(children: [
+                  if (c.signedIn && name.isNotEmpty)
+                    NameCircle(name, size: 58)
+                  else
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: C.accent(context).withValues(alpha: 0.12)),
+                      child: Icon(CupertinoIcons.person_fill, size: 28, color: C.accent(context)),
+                    ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(c.signedIn ? (name.isEmpty ? 'صفحتي' : name) : 'ادخل بحسابك',
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700, color: C.ink(context))),
+                      const SizedBox(height: 3),
+                      Text(
+                        c.signedIn
+                            ? (pid > 0 ? 'الرقم الشخصي ${Ar.num(pid)} · صفحتي في «فوائد القرّاء»' : 'صفحتك في «فوائد القرّاء»')
+                            : 'بحساب ${Cloud.onApple ? 'Apple أو ' : ''}Google، لتنشر فوائدك وتتابع القرّاء',
+                        maxLines: 2,
+                        style: TextStyle(fontSize: 13, height: 1.5, color: C.muted(context)),
+                      ),
+                    ]),
+                  ),
+                  Icon(CupertinoIcons.chevron_left, size: 18, color: C.muted(context)),
+                ]),
+              ),
+            ),
+          ),
         ),
-      ]),
+      ),
     );
   }
 }
 
-/// A solid coloured square with a white icon: the mark of each settings row.
-class _Square extends StatelessWidget {
-  final IconData icon;
-  final Color tone;
-  const _Square(this.icon, this.tone);
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 38,
-        height: 38,
-        decoration: BoxDecoration(color: tone, borderRadius: BorderRadius.circular(11)),
-        child: Icon(icon, size: 21, color: Colors.white),
-      );
+/// A time of the day as the phone writes it: 8:05 ص.
+String clockText(int minutes) {
+  final h = minutes ~/ 60, m = minutes % 60;
+  final h12 = h % 12 == 0 ? 12 : h % 12;
+  return '$h12:${m < 10 ? '0$m' : '$m'} ${h < 12 ? 'ص' : 'م'}';
 }
 
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final Color tone;
-  final String title;
-  final String? sub;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  const _Tile({required this.icon, required this.tone, required this.title, this.sub, this.onTap, this.onLongPress});
-  @override
-  Widget build(BuildContext context) => ListTile(
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 2, 10, 2),
-        leading: _Square(icon, tone),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-        subtitle: sub == null || sub!.isEmpty ? null : Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: C.muted(context))),
-        trailing: onTap == null ? null : Icon(Icons.chevron_left_rounded, color: C.muted(context)),
-        onTap: onTap,
-        onLongPress: onLongPress,
-      );
-}
-
-class _Switch extends StatelessWidget {
-  final IconData icon;
-  final Color tone;
-  final String title;
-  final String? sub;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  const _Switch({required this.icon, required this.tone, required this.title, this.sub, required this.value, required this.onChanged});
-  @override
-  Widget build(BuildContext context) => SwitchListTile(
-        contentPadding: const EdgeInsetsDirectional.fromSTEB(14, 2, 10, 2),
-        secondary: _Square(icon, tone),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
-        subtitle: sub == null ? null : Text(sub!, style: TextStyle(fontSize: 12.5, color: C.muted(context))),
-        value: value,
-        onChanged: onChanged,
-      );
+/// The iPhone's own wheel for choosing a time; gives the minutes after midnight.
+Future<int?> pickClock(BuildContext context, int initial, {required String title}) {
+  var at = initial.clamp(0, 1439);
+  return showModalBottomSheet<int>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: C.ink(ctx))),
+          SizedBox(
+            height: 190,
+            child: CupertinoTheme(
+              data: CupertinoThemeData(brightness: Theme.of(ctx).brightness, textTheme: CupertinoTextThemeData(dateTimePickerTextStyle: TextStyle(fontFamily: uiFont, fontSize: 21, color: C.ink(ctx)))),
+              child: CupertinoDatePicker(
+                mode: CupertinoDatePickerMode.time,
+                initialDateTime: DateTime(2026, 1, 1, at ~/ 60, at % 60),
+                onDateTimeChanged: (d) => at = d.hour * 60 + d.minute,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          SoftButton(label: 'تم', onTap: () => Navigator.pop(ctx, at)),
+        ]),
+      ),
+    ),
+  );
 }

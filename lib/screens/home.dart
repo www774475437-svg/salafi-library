@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 
 import '../catalog.dart';
 import '../fawaid.dart';
-import '../main.dart' show shellTab;
+import '../main.dart' show shellTab, openSearch;
 import '../store.dart';
 import '../ui.dart';
 import '../update.dart';
 import 'book.dart';
 import 'fawaid.dart';
 import 'more.dart';
-import 'readers.dart' show ReadersFawaidScreen, MyPage, quoted;
+import 'readers.dart' show MyPage, quoted;
 import '../cloud.dart';
 import 'extras.dart';
 import 'glance.dart';
@@ -60,7 +60,7 @@ class HomeScreen extends StatelessWidget {
                   radius: 30,
                   child: InkWell(
                     customBorder: const StadiumBorder(),
-                    onTap: () => shellTab.value = 1,
+                    onTap: () => openSearch(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                       child: Row(children: [
@@ -99,6 +99,30 @@ class HomeScreen extends StatelessWidget {
               _Banner(icon: Icons.alarm_rounded, title: 'وقت قراءتك اليومي', text: 'لم تقرأ اليوم بعد، ولو صفحة واحدة.', onTap: () => openLastBook(context)),
             if (rateReminderDue())
               _Banner(icon: Icons.thumb_up_alt_outlined, title: 'قيّم التطبيق', text: 'تقييمك يعين على وصول المكتبة إلى غيرك.', onTap: () => rateApp(context)),
+            SectionTitle('العلماء', onMore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ScholarsScreen()))),
+            SizedBox(
+              height: 132,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: shownScholars().length,
+                separatorBuilder: (_, __) => const SizedBox(width: 10),
+                itemBuilder: (context, i) => SizedBox(width: 132, child: _ScholarCard(shownScholars()[i])),
+              ),
+            ),
+            if (Catalog.sections.isNotEmpty) ...[
+              const SectionTitle('أقسام الكتب'),
+              SizedBox(
+                height: 132,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: Catalog.sections.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 10),
+                  itemBuilder: (context, i) => SizedBox(width: 132, child: _ScholarCard(Catalog.sections[i])),
+                ),
+              ),
+            ],
             if (Fawaid.today() != null) ...[
               SectionTitle('الفوائد المنتقاة', onMore: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FawaidScreen()))),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: FaidaCard(Fawaid.today()!, title: 'فائدة اليوم')),
@@ -137,30 +161,6 @@ class HomeScreen extends StatelessWidget {
                 _Tool(Icons.shuffle_rounded, 'افتح لي صفحة', 'صفحة من كتاب لا تعرفه', Tone.brick, () => openRandomPage(context)),
               ]),
             ),
-            SectionTitle('العلماء', onMore: null),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: LayoutBuilder(builder: (context, c) {
-                final cols = c.maxWidth > 900 ? 4 : c.maxWidth > 560 ? 3 : 2;
-                final w = (c.maxWidth - (cols - 1) * 10) / cols;
-                return Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final s in Catalog.people) SizedBox(width: w, child: _ScholarCard(s)),
-                ]);
-              }),
-            ),
-            if (Catalog.sections.isNotEmpty) ...[
-              SectionTitle('أقسام الكتب', onMore: null),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: LayoutBuilder(builder: (context, c) {
-                  final cols = c.maxWidth > 900 ? 4 : c.maxWidth > 560 ? 3 : 2;
-                  final w = (c.maxWidth - (cols - 1) * 10) / cols;
-                  return Wrap(spacing: 10, runSpacing: 10, children: [
-                    for (final s in Catalog.sections) SizedBox(width: w, child: _ScholarCard(s)),
-                  ]);
-                }),
-              ),
-            ],
             if (lastHl != null && Catalog.byId[lastHl.book] != null) ...[
               SectionTitle('من مظلّلاتك', onMore: () => shellTab.value = 2),
               Padding(
@@ -224,8 +224,6 @@ class _Header extends StatelessWidget {
             Text(Hijri.today(), style: TextStyle(fontSize: 13.5, color: C.muted(context))),
           ]),
         ),
-        const SizedBox(width: 8),
-        GlassCircle(Icons.settings_rounded, tip: 'الإعدادات', onTap: () => shellTab.value = 3),
       ]),
     );
   }
@@ -270,7 +268,7 @@ class _Doors extends StatelessWidget {
                         color: Tone.blue,
                       ),
                     ),
-                    Text('${Ar.num(last.pages == 0 ? 0 : (lastPg * 100 ~/ last.pages))}٪',
+                    Text('${Ar.num(last.pages == 0 ? 0 : (lastPg * 100 ~/ last.pages))}%',
                         style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Tone.blue)),
                   ]),
                 ),
@@ -384,20 +382,18 @@ class _ScholarCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return SoftCard(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ScholarScreen(s))),
-      padding: const EdgeInsets.fromLTRB(14, 16, 14, 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ScholarMark(s.short, size: 46),
-        const SizedBox(height: 10),
-        Text(s.short, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: C.ink(context))),
-        const SizedBox(height: 2),
-        Text(s.collection ? 'قسم' : s.deathText, style: TextStyle(fontSize: 13, color: C.muted(context))),
+      padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+      child: Column(children: [
+        ScholarMark(s.short, size: 50),
         const SizedBox(height: 8),
-        Tag(s.books.isEmpty ? 'قريبًا' : Ar.books(s.books.length), color: C.accent(context)),
+        Text(s.short, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: C.ink(context))),
+        const SizedBox(height: 2),
+        Text(s.books.isEmpty ? 'قريبًا' : '${s.collection ? '' : '${s.deathText} · '}${Ar.books(s.books.length)}',
+            maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: C.muted(context))),
       ]),
     );
   }
 }
-
 
 /// One tool of «استكشف»: a coloured square, its name, and a quiet line under it.
 class _Tool {
@@ -477,7 +473,7 @@ class _ReadersHeroState extends State<_ReadersHero> {
     final who = newest != null ? 'نشرها ${newest!.name}' : 'فوائد يختارها القرّاء من الكتب';
     const cream = Color(0xFFF3E9CF);
     const gold = Color(0xFFE1C478);
-    void open() => Navigator.push(context, MaterialPageRoute(builder: (_) => const ReadersFawaidScreen()));
+    void open() => shellTab.value = 1;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Pulse(

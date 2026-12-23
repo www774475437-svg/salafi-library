@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'catalog.dart';
-import 'screen.dart';
+import 'notify.dart';
 
 /// Something the reader kept: a bookmark (فاصلة), a highlight (تظليل) or a quote (اقتباس).
 class Kept {
@@ -80,6 +80,9 @@ class Store extends ChangeNotifier {
   bool keepOn = true; // the screen stays lit while reading
   bool volKeys = false; // the volume buttons turn the pages
   bool reviewNotify = false; // a notification when saved items are due for review
+  bool faidaNotify = true; // the saying of the day as an alert
+  int faidaMinutes = 8 * 60; // its time, minutes after midnight
+  bool backNotify = true; // a word after three days away
   bool publishQuotes = true; // a quote with a topic also goes to «فوائد القرّاء» when signed in
   int sleepMinutes = 0; // while reading, the screen may sleep after this many minutes (0 = off)
   int firstRun = 0; // when the app was first opened (for the later «rate the app» reminder)
@@ -146,6 +149,9 @@ class Store extends ChangeNotifier {
     volKeys = p.getBool('volKeys') ?? false;
     sleepMinutes = p.getInt('sleepMinutes') ?? 0;
     reviewNotify = p.getBool('reviewNotify') ?? false;
+    faidaNotify = p.getBool('faidaNotify') ?? true;
+    faidaMinutes = p.getInt('faidaMinutes') ?? 8 * 60;
+    backNotify = p.getBool('backNotify') ?? true;
     publishQuotes = p.getBool('publishQuotes') ?? true;
     firstRun = p.getInt('firstRun') ?? 0;
     if (firstRun == 0) {
@@ -219,6 +225,9 @@ class Store extends ChangeNotifier {
     p.setBool('volKeys', volKeys);
     p.setInt('sleepMinutes', sleepMinutes);
     p.setBool('reviewNotify', reviewNotify);
+    p.setBool('faidaNotify', faidaNotify);
+    p.setInt('faidaMinutes', faidaMinutes);
+    p.setBool('backNotify', backNotify);
     p.setBool('publishQuotes', publishQuotes);
     p.setString('readLater', jsonEncode(readLater));
     p.setInt('lastReadAt', lastReadAt);
@@ -260,13 +269,13 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setSettings({int? themeMode, double? fontSize, String? readFont, int? paper, bool? tashkeel, int? readMode, bool? hideFoot, bool? keepOn, bool? volKeys, int? sleepMinutes, bool? reviewNotify, bool? publishQuotes}) {
+  void setSettings({int? themeMode, double? fontSize, String? readFont, int? paper, bool? tashkeel, int? readMode, bool? hideFoot, bool? keepOn, bool? volKeys, int? sleepMinutes, bool? reviewNotify, bool? publishQuotes, bool? faidaNotify, int? faidaMinutes, bool? backNotify}) {
     if (publishQuotes != null) this.publishQuotes = publishQuotes;
-    if (reviewNotify != null) {
-      this.reviewNotify = reviewNotify;
-      if (reviewNotify) Screen.askNotify();
-      scheduleReviewReminder();
-    }
+    if (reviewNotify != null) this.reviewNotify = reviewNotify;
+    if (faidaNotify != null) this.faidaNotify = faidaNotify;
+    if (faidaMinutes != null) this.faidaMinutes = faidaMinutes;
+    if (backNotify != null) this.backNotify = backNotify;
+    if (reviewNotify != null || faidaNotify != null || faidaMinutes != null || backNotify != null) Notify.later();
     if (sleepMinutes != null) this.sleepMinutes = sleepMinutes;
     if (hideFoot != null) this.hideFoot = hideFoot;
     if (keepOn != null) this.keepOn = keepOn;
@@ -296,7 +305,9 @@ class Store extends ChangeNotifier {
   /// Counts one page turned today.
   void countPage() {
     final k = dayKey();
+    final first = (dayPages[k] ?? 0) == 0;
     dayPages[k] = (dayPages[k] ?? 0) + 1;
+    if (first) Notify.later(); // he has read today: today's reading alert is not needed
   }
 
   bool readToday() => (dayPages[dayKey()] ?? 0) > 0;
@@ -331,6 +342,7 @@ class Store extends ChangeNotifier {
 
   void setDailyMinutes(int m) {
     dailyMinutes = m;
+    Notify.later();
     changed();
   }
 
@@ -550,20 +562,7 @@ class Store extends ChangeNotifier {
 
   /// Puts a kept item to review (or takes it out). New items are due tomorrow.
   /// Sets the phone's reminder for the next time something is due for review (or removes it).
-  void scheduleReviewReminder() {
-    if (!reviewNotify || review.isEmpty) {
-      Screen.remind(0, '', '');
-      return;
-    }
-    final t = now();
-    var next = review.values.map((r) => r[1]).reduce((a, b) => a < b ? a : b);
-    if (next <= t) {
-      // something is due already and the reader is here now: remind tomorrow morning if it is still waiting
-      final d = DateTime.now();
-      next = DateTime(d.year, d.month, d.day + 1, 9).millisecondsSinceEpoch;
-    }
-    Screen.remind(next, 'احفظ وراجِع', 'حان موعد مراجعة بعض ما حفظتَه من الفوائد');
-  }
+  void scheduleReviewReminder() => Notify.later();
 
   void toggleReview(Kept k) {
     if (review.remove(k.id) == null) review[k.id] = [0, now() + reviewDays[0] * 86400000];

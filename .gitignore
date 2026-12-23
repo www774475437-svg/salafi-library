@@ -11,3 +11,4 @@ windows/
 pubspec.lock
 *.iml
 .idea/
+bookcache/

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -130,35 +131,38 @@ class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
   @override
   Widget build(BuildContext context) {
-    Widget line(IconData i, String t, String s, [VoidCallback? tap]) => ListTile(
-          leading: Icon(i, color: C.accent(context)),
-          title: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text(s),
-          onTap: tap,
-        );
     return Scaffold(
       appBar: AppBar(title: const Text('عن التطبيق')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 30), children: [
-        SoftCard(
+      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 30), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Column(children: [
-            const Icon(Icons.menu_book_rounded, size: 54, color: green),
-            const SizedBox(height: 8),
-            Text('مكتبة العلماء السلفية', style: TextStyle(fontFamily: bookFont, fontSize: 24, fontWeight: FontWeight.w700, color: C.ink(context))),
-            const SizedBox(height: 6),
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: const [BoxShadow(color: Color(0x24000000), blurRadius: 18, offset: Offset(0, 6))],
+              ),
+              child: ClipRRect(borderRadius: BorderRadius.circular(22), child: Image.asset('assets/brand/icon.png', fit: BoxFit.cover)),
+            ),
+            const SizedBox(height: 14),
+            Text('مكتبة العلماء السلفية', style: TextStyle(fontFamily: bookFont, fontSize: 26, fontWeight: FontWeight.w700, color: C.ink(context))),
+            const SizedBox(height: 4),
             Text('كتب العلماء للقراءة والبحث والتظليل والاقتباس، بلا إنترنت بعد تحميلها.',
                 textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 1.7, color: C.muted(context))),
           ]),
         ),
-        const SizedBox(height: 10),
-        Card(
-          child: Column(children: [
-            line(Icons.person_rounded, 'المطوّر', developerName),
-            line(Icons.send_rounded, 'تواصل مع المطوّر', 'تيليجرام', () => openLink(contactUrl)),
-            line(Icons.tag_rounded, 'الإصدار', 'نسخة ${Ar.num(appBuild)} · ${Ar.books(Catalog.totalBooks)}'),
-            line(Icons.inventory_2_outlined, 'الكتب المحفوظة في مخازن المكتبة', Ar.books(Turath.hosted.length)),
-            line(Icons.library_books_rounded, 'مصدر النصوص', 'مكتبة «تراث» (turath.io)', () => openLink('https://app.turath.io')),
-          ]),
-        ),
+        GroupCard(children: [
+          GroupTile(icon: CupertinoIcons.number, color: Tint.navy, title: 'الإصدار', subtitle: appBuild > 0 ? 'نسخة ${Ar.num(appBuild)}' : 'نسخة الموقع'),
+          GroupTile(icon: CupertinoIcons.book_fill, color: Tint.brown, title: 'كتب المكتبة', subtitle: '${Ar.books(Catalog.totalBooks)} لـ ${Ar.num(Catalog.people.length)} عالمًا'),
+          GroupTile(icon: CupertinoIcons.archivebox_fill, color: Tint.green, title: 'المحفوظ منها في مخازن المكتبة', subtitle: Ar.books(Turath.hosted.length)),
+        ]),
+        GroupCard(children: [
+          GroupTile(icon: CupertinoIcons.person_fill, color: Tint.blue, title: 'المطوّر', subtitle: developerName),
+          GroupTile(icon: CupertinoIcons.paperplane_fill, color: Tint.cyan, title: 'تواصل مع المطوّر', subtitle: 'تيليجرام', onTap: () => openLink(contactUrl)),
+          GroupTile(icon: CupertinoIcons.square_stack_3d_up_fill, color: Tint.indigo, title: 'مصدر النصوص', subtitle: 'مكتبة «تراث»', onTap: () => openLink('https://app.turath.io')),
+        ]),
       ]),
     );
   }
