@@ -201,7 +201,12 @@ class SettingsScreen extends StatelessWidget {
 
     return [
       GroupCard(title: 'الإشعارات', children: [
-        if (!Notify.i.allowed)
+        if (!Notify.i.allowed && !Notify.asked)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+            child: SoftButton(label: 'فعّل الإشعارات', icon: CupertinoIcons.bell_fill, height: 48, onTap: allow),
+          )
+        else if (!Notify.i.allowed)
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
             child: Row(children: [

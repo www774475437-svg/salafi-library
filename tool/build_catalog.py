@@ -159,7 +159,16 @@ META = Path("bookcache/meta")
 START = time.time()
 
 
+# details fetched once and kept in the repository, so a build does not ask «تراث» for them again
+try:
+    SEED = json.loads(Path("tool/meta_seed.json").read_text(encoding="utf-8"))
+except Exception:  # noqa: BLE001
+    SEED = {}
+
+
 def book_meta(bid):
+    if str(bid) in SEED:
+        return dict(SEED[str(bid)])
     f = META / f"{bid}.json"
     if f.exists():
         try:

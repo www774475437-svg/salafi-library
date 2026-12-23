@@ -71,6 +71,12 @@ class Notify extends ChangeNotifier {
       } catch (_) {}
       await i.check();
       await sync();
+      // the phone's question is shown once, a little after the library first opens (never over the
+      // pictures taken for the stores), so the saying of the day reaches him without a search in the settings
+      const filming = bool.fromEnvironment('SHOTS');
+      if (!asked && !i.allowed && !filming) {
+        Future.delayed(const Duration(seconds: 6), ask);
+      }
     } catch (_) {}
   }
 
@@ -127,18 +133,20 @@ class Notify extends ChangeNotifier {
   static const _readBase = 100, _faidaBase = 200, _reviewId = 300, _backId = 310;
   static const _days = 7;
 
-  static NotificationDetails _details(String id, String name, String about) => NotificationDetails(
-        android: AndroidNotificationDetails(id, name,
-            channelDescription: about, importance: Importance.high, priority: Priority.high, styleInformation: const BigTextStyleInformation('')),
-        iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true, presentList: true),
-      );
+  /// A kind of alert: its channel on Android (the reader can silence each kind from the phone's settings).
+  static (String, String, String) _kind(String id, String name, String about) => (id, name, about);
 
-  static Future<void> _at(int id, DateTime at, String title, String text, NotificationDetails d, String payload) => _plugin.zonedSchedule(
+  static Future<void> _at(int id, DateTime at, String title, String text, (String, String, String) kind, String payload) => _plugin.zonedSchedule(
         id,
         title,
         text,
         tz.TZDateTime.from(at.toUtc(), tz.UTC),
-        d,
+        NotificationDetails(
+          // the whole text shows when the alert is pulled open
+          android: AndroidNotificationDetails(kind.$1, kind.$2,
+              channelDescription: kind.$3, importance: Importance.high, priority: Priority.high, styleInformation: BigTextStyleInformation(text)),
+          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true, presentBanner: true, presentList: true),
+        ),
         payload: payload,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
@@ -160,7 +168,7 @@ class Notify extends ChangeNotifier {
 
       // the daily reading time: not today if he has read already
       if (st.dailyMinutes >= 0) {
-        final d = _details('reading', 'وقت القراءة', 'تذكير يومي بوقت القراءة الذي اخترته');
+        final d = _kind('reading', 'وقت القراءة', 'تذكير يومي بوقت القراءة الذي اخترته');
         for (var k = 0; k < _days; k++) {
           final at = today.add(Duration(days: k, minutes: st.dailyMinutes));
           if (!at.isAfter(now) || (k == 0 && st.readToday())) continue;
@@ -170,7 +178,7 @@ class Notify extends ChangeNotifier {
 
       // the saying of the day, the same one the home page shows on that day
       if (st.faidaNotify && Fawaid.all.isNotEmpty) {
-        final d = _details('faida', 'فائدة اليوم', 'قول من أقوال العلماء كل يوم');
+        final d = _kind('faida', 'فائدة اليوم', 'قول من أقوال العلماء كل يوم');
         final day0 = DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/ 86400000;
         for (var k = 0; k < _days; k++) {
           final at = today.add(Duration(days: k, minutes: st.faidaMinutes));
@@ -188,14 +196,14 @@ class Notify extends ChangeNotifier {
           next = DateTime(now.year, now.month, now.day + 1, 9).millisecondsSinceEpoch;
         }
         await _at(_reviewId, DateTime.fromMillisecondsSinceEpoch(next), 'احفظ وراجِع', 'حان موعد مراجعة بعض ما حفظتَه من الفوائد.',
-            _details('review', 'المراجعة', 'تنبيه بموعد مراجعة ما حفظته'), 'review');
+            _kind('review', 'المراجعة', 'تنبيه بموعد مراجعة ما حفظته'), 'review');
       }
 
       // a quiet word after three days without opening the library
       if (st.backNotify) {
         final at = DateTime(now.year, now.month, now.day + 3, 20);
         await _at(_backId, at, 'مكتبة العلماء السلفية', 'مرّت أيام لم تقرأ فيها. صفحة واحدة اليوم خير من لا شيء.',
-            _details('back', 'تذكير العودة', 'تذكير بعد أيام من الانقطاع عن القراءة'), 'read');
+            _kind('back', 'تذكير العودة', 'تذكير بعد أيام من الانقطاع عن القراءة'), 'read');
       }
     } catch (_) {}
   }
