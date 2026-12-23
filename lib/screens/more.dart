@@ -154,7 +154,7 @@ class AboutScreen extends StatelessWidget {
           ]),
         ),
         GroupCard(children: [
-          GroupTile(icon: CupertinoIcons.number, color: Tint.navy, title: 'الإصدار', subtitle: appBuild > 0 ? 'نسخة ${Ar.num(appBuild)}' : 'نسخة الموقع'),
+          GroupTile(icon: CupertinoIcons.number, color: Tint.navy, title: 'الإصدار', subtitle: versionText.isEmpty ? 'نسخة الموقع' : versionText),
           GroupTile(icon: CupertinoIcons.book_fill, color: Tint.brown, title: 'كتب المكتبة', subtitle: '${Ar.books(Catalog.totalBooks)} لـ ${Ar.num(Catalog.people.length)} عالمًا'),
           GroupTile(icon: CupertinoIcons.archivebox_fill, color: Tint.green, title: 'المحفوظ منها في مخازن المكتبة', subtitle: Ar.books(Turath.hosted.length)),
         ]),

@@ -67,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
                 trailing: Switch(value: st.tashkeel, onChanged: (v) => st.setSettings(tashkeel: v)),
               ),
             ]),
-            if (Notify.supported) ..._alerts(context),
+            if (Notify.supported || shotsMode) ..._alerts(context),
             GroupCard(title: 'القراءة', children: [
               GroupTile(
                 icon: CupertinoIcons.text_alignright, color: Tint.grey,
@@ -178,7 +178,7 @@ class SettingsScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
               child: Text(
-                'مكتبة العلماء السلفية${appBuild > 0 ? ' · نسخة ${Ar.num(appBuild)}' : ''}',
+                'مكتبة العلماء السلفية${versionText.isEmpty ? '' : ' · $versionText'}',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: C.muted(context)),
               ),

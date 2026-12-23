@@ -9,6 +9,7 @@ import '../store.dart';
 import '../text.dart';
 import '../turath.dart';
 import '../ui.dart';
+import '../update.dart' show shotsMode;
 import 'book.dart';
 
 class ScholarScreen extends StatefulWidget {
@@ -183,7 +184,7 @@ class BookTile extends StatelessWidget {
 /// The scholars the reader can open here. The website reads only the books kept in the stores,
 /// so a scholar none of whose books is there yet is left for the phone apps.
 List<Scholar> shownScholars() =>
-    kIsWeb ? Catalog.people.where((s) => s.books.isEmpty || s.books.any((b) => Turath.hosted.contains(b.id))).toList() : Catalog.people;
+    kIsWeb && !shotsMode ? Catalog.people.where((s) => s.books.isEmpty || s.books.any((b) => Turath.hosted.contains(b.id))).toList() : Catalog.people;
 
 /// All the scholars, by their age, with a search by name.
 class ScholarsScreen extends StatefulWidget {

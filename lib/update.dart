@@ -5,6 +5,15 @@ import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 
 const appBuild = int.fromEnvironment('BUILD', defaultValue: 0);
+
+/// The version as the stores show it: the year, the month, then the release of that month (2026.12.1).
+const appVersion = String.fromEnvironment('VER', defaultValue: '');
+
+/// Pictures for the stores are being taken: the page shows what the phone app shows.
+const shotsMode = bool.fromEnvironment('SHOTS');
+
+/// «الإصدار 2026.12.1», or the build number where no version was given.
+String get versionText => appVersion.isNotEmpty ? 'الإصدار $appVersion' : (appBuild > 0 ? 'نسخة $appBuild' : '');
 const siteUrl = 'https://salafi-library.pages.dev/';
 const apkUrl = 'https://github.com/www774475437-svg/salafi-library/releases/latest/download/salafi-library.apk';
 const contactUrl = 'https://t.me/alhsaar4';

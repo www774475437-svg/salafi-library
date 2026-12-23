@@ -31,7 +31,7 @@ Future<void> main() async {
     Store.i.load(),
     Turath.loadHosted().timeout(const Duration(seconds: 4), onTimeout: () {}),
   ]);
-  if (kIsWeb) Catalog.keepOnly(Turath.hosted);
+  if (kIsWeb && !shotsMode) Catalog.keepOnly(Turath.hosted);
   await Fawaid.load();
   Fawaid.feedWidget();
   Notify.init(); // not awaited: the reminders are set a moment after the app opens

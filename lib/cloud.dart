@@ -10,6 +10,16 @@ import 'package:google_sign_in/google_sign_in.dart';
 typedef Doc = Map<String, dynamic>;
 
 /// One saying published by a reader on «فوائد القرّاء».
+String _digits(String s) {
+  const ar = '٠١٢٣٤٥٦٧٨٩';
+  final b = StringBuffer();
+  for (final ch in s.split('')) {
+    final i = ar.indexOf(ch);
+    b.write(i < 0 ? ch : '$i');
+  }
+  return b.toString();
+}
+
 class Post {
   final String id, uid, name, text, src, scholar, topic;
   final int book, pg, at;
@@ -33,7 +43,7 @@ class Post {
         uid: '${d['uid'] ?? ''}',
         name: '${d['name'] ?? 'قارئ'}',
         text: '${d['text'] ?? ''}',
-        src: '${d['src'] ?? ''}',
+        src: _digits('${d['src'] ?? ''}'), // numbers written 1 2 3, also in posts saved before
         scholar: '${d['scholar'] ?? ''}',
         topic: '${d['topic'] ?? ''}',
         book: (d['book'] as num?)?.toInt() ?? 0,

@@ -1,9 +1,6 @@
-[
-  ["ipad_01_home", []],
-  ["ipad_05_explore", [["scroll", 3000], ["scroll", 3000]]],
-  ["", [["scroll", -30000], ["wait", 1000]]],
-  ["ipad_02_feed", [["tap", 512, 1300], ["wait", 4000]]],
-  ["", [["tap", 1000, 26], ["wait", 2000]]],
-  ["ipad_04_search", [["tap", 710, 1320], ["wait", 2000], ["tap", 512, 35], ["type", "الصبر"], ["key", "Enter"], ["wait", 10000]]],
-  ["ipad_06_settings", [["tap", 112, 1320], ["wait", 2500]]]
+[["ipad_01_home",[]],
+ ["ipad_05_explore",[["swipe",600],["swipe",600],["swipe",-60]]],
+ ["ipad_02_feed",[["reload",2],["tap",663,1320],["wait",4000]]],
+ ["ipad_06_settings",[["reload",3],["tap",204,1320],["wait",2000]]],
+ ["ipad_04_search",[["reload",4],["tap",45,1320],["wait",2000],["tap",512,110],["type","الصبر"],["key","Enter"],["wait",10000]]]
 ]
