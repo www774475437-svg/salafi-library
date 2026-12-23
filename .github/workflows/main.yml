@@ -86,7 +86,13 @@ jobs:
       - name: Create Android platform files
         run: flutter create --org com.salafilibrary --project-name salafi_library --platforms android .
       - name: Fixed signing key
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          # the key is kept encrypted in the repo once it has been locked (lock-key.yml)
+          if [ -f signing/release.jks.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in signing/release.jks.enc -out signing/release.jks -pass env:KEY_PASSWORD
+          fi
           cp signing/release.jks android/app/release.jks
           printf "storeFile=release.jks\nstorePassword=salafilib2026\nkeyAlias=release\nkeyPassword=salafilib2026\n" > android/key.properties
       - name: Patch Android (name, permission, signing)
